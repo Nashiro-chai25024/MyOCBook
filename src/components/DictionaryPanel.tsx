@@ -4,7 +4,7 @@
  */
 "use client";
 
-import { useMemo, useState } from "react";
+import { useMemo, useState, useSyncExternalStore } from "react";
 import {
   DICTIONARY_CONFIG,
   type CategoryKey,
@@ -15,6 +15,12 @@ import {
   buildHanakomonSearchUrl,
   buildKeywordSearchUrl,
 } from "@/lib/externalSearch";
+import {
+  getServerCharactersSnapshot,
+  loadCharacters,
+  subscribeData,
+} from "@/lib/storage";
+import type { CharacterCard } from "@/types/setting";
 
 interface DictionaryPanelProps {
   /** 初期表示または固定表示するカテゴリ */
@@ -39,6 +45,38 @@ const CATEGORY_TABS: { key: CategoryKey; label: string }[] = [
   { key: "idea", label: "アイデア" },
 ];
 
+/**
+ * 辞書行のモチーフ・色を使用しているキャラクター一覧を返します。
+ */
+function findUsingCharacters(
+  category: CategoryKey,
+  row: DictionaryRow,
+  characters: CharacterCard[]
+): CharacterCard[] {
+  if (category === "color") {
+    const hex = row.colorHex?.toLowerCase();
+    if (!hex) return [];
+    return characters.filter((char) =>
+      [...char.mainColors, ...char.subColors].some(
+        (c) => c.toLowerCase() === hex
+      )
+    );
+  }
+  const baseName = row.col1.replace(/（.*?）/g, "").trim();
+  const target =
+    category === "idea" ? row.col1.trim() : baseName || row.col1.trim();
+  if (target.length < 2) return [];
+  return characters.filter((char) => {
+    const textPool = [
+      char.motif,
+      ...char.customFields.map((f) => `${f.label} ${f.value}`),
+    ]
+      .join(" ")
+      .toLowerCase();
+    return textPool.includes(target.toLowerCase());
+  });
+}
+
 export default function DictionaryPanel({
   category,
   allowCategorySwitch = false,
@@ -47,6 +85,11 @@ export default function DictionaryPanel({
   onSelectMotif,
   compact = false,
 }: DictionaryPanelProps) {
+  const characters = useSyncExternalStore(
+    subscribeData,
+    loadCharacters,
+    getServerCharactersSnapshot
+  );
   const [query, setQuery] = useState<string>("");
   const [selectedGroup, setSelectedGroup] = useState<string>("all");
   const [searchMonth, setSearchMonth] = useState<string>("");
@@ -282,49 +325,77 @@ export default function DictionaryPanel({
                 </td>
               </tr>
             ) : (
-              filteredRows.map((row, index) => (
-                <tr
-                  key={`${row.col1}-${index}`}
-                  onClick={
-                    hasInteractiveAction ? () => handleRowAction(row) : undefined
-                  }
-                  className={`border-b border-border-subtle last:border-b-0 ${
-                    hasInteractiveAction
-                      ? "cursor-pointer transition hover:bg-surface-muted/70"
-                      : "hover:bg-surface-muted/40"
-                  }`}
-                >
-                  <td
-                    className={`border-r border-border-subtle font-medium text-foreground ${
-                      compact ? "px-2.5 py-2" : "px-3 py-3 sm:px-5"
+              filteredRows.map((row, index) => {
+                const usingChars = findUsingCharacters(
+                  category,
+                  row,
+                  characters
+                );
+                return (
+                  <tr
+                    key={`${row.col1}-${index}`}
+                    onClick={
+                      hasInteractiveAction
+                        ? () => handleRowAction(row)
+                        : undefined
+                    }
+                    className={`border-b border-border-subtle last:border-b-0 ${
+                      hasInteractiveAction
+                        ? "cursor-pointer transition hover:bg-surface-muted/70"
+                        : "hover:bg-surface-muted/40"
                     }`}
                   >
-                    {row.col1}
-                  </td>
-                  <td
-                    className={`border-r border-border-subtle text-foreground-muted ${
-                      compact ? "px-2.5 py-2" : "px-3 py-3 sm:px-5"
-                    }`}
-                  >
-                    <span className="inline-flex items-center gap-1.5">
-                      {row.colorHex && (
-                        <span
-                          className="h-3.5 w-3.5 shrink-0 rounded-full border border-black/15"
-                          style={{ backgroundColor: row.colorHex }}
-                        />
+                    <td
+                      className={`border-r border-border-subtle font-medium text-foreground ${
+                        compact ? "px-2.5 py-2" : "px-3 py-3 sm:px-5"
+                      }`}
+                    >
+                      <div>{row.col1}</div>
+                      {usingChars.length > 0 && (
+                        <div className="mt-1 flex flex-wrap gap-1">
+                          {usingChars.map((char) => (
+                            <span
+                              key={char.id}
+                              className="inline-flex items-center gap-1 rounded-full border border-border-subtle bg-surface-muted/70 px-2 py-0.5 text-[10px] font-normal text-foreground-muted"
+                            >
+                              <span
+                                className="h-2 w-2 rounded-full border border-black/15"
+                                style={{
+                                  backgroundColor:
+                                    char.mainColors[0] ?? "#888888",
+                                }}
+                              />
+                              <span>{char.name}</span>
+                            </span>
+                          ))}
+                        </div>
                       )}
-                      <span className="font-mono text-xs">{row.col2}</span>
-                    </span>
-                  </td>
-                  <td
-                    className={`text-foreground ${
-                      compact ? "px-2.5 py-2" : "px-3 py-3 sm:px-5"
-                    }`}
-                  >
-                    {row.col3}
-                  </td>
-                </tr>
-              ))
+                    </td>
+                    <td
+                      className={`border-r border-border-subtle text-foreground-muted ${
+                        compact ? "px-2.5 py-2" : "px-3 py-3 sm:px-5"
+                      }`}
+                    >
+                      <span className="inline-flex items-center gap-1.5">
+                        {row.colorHex && (
+                          <span
+                            className="h-3.5 w-3.5 shrink-0 rounded-full border border-black/15"
+                            style={{ backgroundColor: row.colorHex }}
+                          />
+                        )}
+                        <span className="font-mono text-xs">{row.col2}</span>
+                      </span>
+                    </td>
+                    <td
+                      className={`text-foreground ${
+                        compact ? "px-2.5 py-2" : "px-3 py-3 sm:px-5"
+                      }`}
+                    >
+                      {row.col3}
+                    </td>
+                  </tr>
+                );
+              })
             )}
           </tbody>
         </table>

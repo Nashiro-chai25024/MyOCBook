@@ -8,6 +8,9 @@ import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import { useRouter } from "next/navigation";
 import DictionaryPanel from "@/components/DictionaryPanel";
 import { useNavigationGuard } from "@/components/NavigationGuardContext";
+import SupportAssistant, {
+  type SupportResult,
+} from "@/components/SupportAssistant";
 import { findColorNameByHex, type CategoryKey } from "@/data/dictionaries";
 import {
   assignCharactersToWorld,
@@ -42,6 +45,7 @@ interface WorldEditorProps {
 }
 
 type ColorTarget = { group: "main" | "sub"; index: number };
+type SetupStep = "ask" | "support" | "editor";
 
 const DEFAULT_MAIN_COLOR = "#5c6b73";
 const DEFAULT_SUB_COLOR = "#9db4c0";
@@ -109,6 +113,47 @@ export default function WorldEditor({
   const [pendingNavHref, setPendingNavHref] = useState<string | null>(null);
   const [pendingDeleteField, setPendingDeleteField] =
     useState<CustomField | null>(null);
+  const [setupStep, setSetupStep] = useState<SetupStep>(
+    initialWorld ? "editor" : "ask"
+  );
+  const [supportModalOpen, setSupportModalOpen] = useState<boolean>(false);
+
+  const applySupportResult = (result: SupportResult) => {
+    if (result.mainColor && isValidHexColor(result.mainColor)) {
+      setMainColors((prev) =>
+        prev.length > 0 ? [result.mainColor!, ...prev.slice(1)] : [result.mainColor!]
+      );
+    }
+    if (result.motif) {
+      setCustomFields((prev) =>
+        prev.length < SETTING_LIMITS.CUSTOM_FIELDS_MAX
+          ? [
+              ...prev,
+              {
+                id: createId(),
+                label: "モチーフ",
+                value: result.motif!.slice(0, SETTING_LIMITS.FIELD_VALUE_MAX),
+              },
+            ]
+          : prev
+      );
+    }
+    if (result.customField) {
+      const field = result.customField;
+      setCustomFields((prev) =>
+        prev.length < SETTING_LIMITS.CUSTOM_FIELDS_MAX
+          ? [
+              ...prev,
+              {
+                id: createId(),
+                label: field.label.slice(0, SETTING_LIMITS.FIELD_LABEL_MAX),
+                value: field.value.slice(0, SETTING_LIMITS.FIELD_VALUE_MAX),
+              },
+            ]
+          : prev
+      );
+    }
+  };
 
   const initialSnapshot = useMemo(
     () =>
@@ -321,6 +366,54 @@ export default function WorldEditor({
       : "lg:flex-row",
   ].join(" ");
 
+  if (setupStep === "ask") {
+    return (
+      <div className="mx-auto max-w-xl rounded-2xl border border-border-subtle bg-surface p-6 shadow-sm sm:p-8">
+        <h2 className="mb-2 text-base font-bold text-foreground sm:text-lg">
+          すでに世界観の大枠は決まっていますか？
+        </h2>
+        <p className="mb-6 text-xs leading-relaxed text-foreground-muted">
+          まだ決まっていない場合は、色やモチーフ、質問のサポートから発想を広げながら始められます。
+        </p>
+        <div className="grid gap-3 sm:grid-cols-2">
+          <button
+            type="button"
+            onClick={() => setSetupStep("editor")}
+            className="rounded-xl border border-border-subtle bg-background/50 p-4 text-left transition hover:border-foreground/50 hover:bg-surface-muted/60"
+          >
+            <p className="mb-1 text-sm font-bold text-foreground">はい</p>
+            <p className="text-xs text-foreground-muted">
+              そのまま記録画面へ進みます
+            </p>
+          </button>
+          <button
+            type="button"
+            onClick={() => setSetupStep("support")}
+            className="rounded-xl border border-accent bg-accent p-4 text-left text-accent-foreground transition hover:opacity-90"
+          >
+            <p className="mb-1 text-sm font-bold">いいえ</p>
+            <p className="text-xs opacity-85">
+              要素を選びながら設定を考えます
+            </p>
+          </button>
+        </div>
+      </div>
+    );
+  }
+
+  if (setupStep === "support") {
+    return (
+      <SupportAssistant
+        targetType="world"
+        onApply={(result) => {
+          applySupportResult(result);
+          setSetupStep("editor");
+        }}
+        onSkip={() => setSetupStep("editor")}
+      />
+    );
+  }
+
   return (
     <div
       className={
@@ -329,8 +422,15 @@ export default function WorldEditor({
           : "mx-auto max-w-3xl space-y-4"
       }
     >
-      {/* 辞書パネル切り替えバー */}
-      <div className="flex shrink-0 items-center justify-end">
+      {/* サポート・辞書パネル切り替えバー */}
+      <div className="flex shrink-0 items-center justify-end gap-2">
+        <button
+          type="button"
+          onClick={() => setSupportModalOpen(true)}
+          className="inline-flex items-center gap-1.5 rounded-lg border border-border-subtle bg-surface px-3.5 py-1.5 text-xs font-semibold text-foreground transition hover:bg-surface-muted"
+        >
+          サポート
+        </button>
         <button
           type="button"
           onClick={() => setDictOpen((prev) => !prev)}
@@ -851,6 +951,31 @@ export default function WorldEditor({
                 削除する
               </button>
             </div>
+          </div>
+        </div>
+      )}
+
+      {/* 編集途中からのサポートモーダル */}
+      {supportModalOpen && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-[2px]"
+          role="dialog"
+          aria-modal="true"
+          aria-label="発想サポート"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setSupportModalOpen(false);
+          }}
+        >
+          <div className="max-h-[90vh] w-full max-w-2xl overflow-y-auto">
+            <SupportAssistant
+              targetType="world"
+              isInlineEdit
+              onApply={(result) => {
+                applySupportResult(result);
+                setSupportModalOpen(false);
+              }}
+              onSkip={() => setSupportModalOpen(false)}
+            />
           </div>
         </div>
       )}
