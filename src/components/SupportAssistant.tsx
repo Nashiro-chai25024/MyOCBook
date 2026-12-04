@@ -1,11 +1,11 @@
 /**
  * AIを使わない創作発想サポートコンポーネント。
  * 「どの要素から決めてみたいですか？」の選択から、ランダムお題・色・石/星・質問回答を支援し、
- * 選んだ結果を編集フォームへそのまま引き継ぎます。
+ * ランダム提案だけでなく一覧からの自由選択にも対応しています。
  */
 "use client";
 
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { DICTIONARY_CONFIG, type DictionaryRow } from "@/data/dictionaries";
 import {
   CHARACTER_PROMPTS,
@@ -47,26 +47,30 @@ export default function SupportAssistant({
   );
 
   // 色から決める用
+  const [colorGroup, setColorGroup] = useState<string>("all");
   const [selectedColor, setSelectedColor] = useState<DictionaryRow>(
-    () =>
-      DICTIONARY_CONFIG.color.rows[
-        Math.floor(Math.random() * DICTIONARY_CONFIG.color.rows.length)
-      ]
+    () => DICTIONARY_CONFIG.color.rows[0]
   );
+
+  const colorFilters = DICTIONARY_CONFIG.color.filters ?? [];
+  const filteredColors = useMemo(() => {
+    if (colorGroup === "all") return DICTIONARY_CONFIG.color.rows;
+    return DICTIONARY_CONFIG.color.rows.filter(
+      (row) => row.group === colorGroup
+    );
+  }, [colorGroup]);
 
   // 誕生石・星座から決める用
   const [birthTab, setBirthTab] = useState<"stone" | "constellation">("stone");
   const [selectedStone, setSelectedStone] = useState<DictionaryRow>(
-    () =>
-      DICTIONARY_CONFIG.stone.rows[
-        Math.floor(Math.random() * DICTIONARY_CONFIG.stone.rows.length)
-      ]
+    () => DICTIONARY_CONFIG.stone.rows[0]
+  );
+  const zodiacRows = useMemo(
+    () => DICTIONARY_CONFIG.constellation.rows.slice(0, 12),
+    []
   );
   const [selectedStar, setSelectedStar] = useState<DictionaryRow>(
-    () =>
-      DICTIONARY_CONFIG.constellation.rows[
-        Math.floor(Math.random() * 12)
-      ]
+    () => DICTIONARY_CONFIG.constellation.rows[0]
   );
 
   // 質問に答える用
@@ -77,7 +81,9 @@ export default function SupportAssistant({
   const currentPrompt: PromptTemplate = prompts[promptIndex] ?? prompts[0];
 
   const handleRandomColor = () => {
-    const rows = DICTIONARY_CONFIG.color.rows;
+    const rows = filteredColors.length
+      ? filteredColors
+      : DICTIONARY_CONFIG.color.rows;
     setSelectedColor(rows[Math.floor(Math.random() * rows.length)]);
   };
 
@@ -87,8 +93,7 @@ export default function SupportAssistant({
   };
 
   const handleRandomStar = () => {
-    const rows = DICTIONARY_CONFIG.constellation.rows.slice(0, 12);
-    setSelectedStar(rows[Math.floor(Math.random() * rows.length)]);
+    setSelectedStar(zodiacRows[Math.floor(Math.random() * zodiacRows.length)]);
   };
 
   const handleNextPrompt = () => {
@@ -98,19 +103,17 @@ export default function SupportAssistant({
   return (
     <div className="mx-auto max-w-2xl rounded-2xl border border-border-subtle bg-surface p-5 shadow-sm sm:p-6">
       <div className="mb-4 flex items-center justify-between border-b border-border-subtle pb-3">
-        <div>
-          <h2 className="text-base font-bold text-foreground">
-            {mode === "menu"
-              ? "どの要素から決めてみたいですか？"
-              : mode === "random"
-              ? "ランダムお題"
-              : mode === "color"
-              ? "色から発想する"
-              : mode === "birth"
-              ? "誕生石・星座から発想する"
-              : "質問に答えてみる"}
-          </h2>
-        </div>
+        <h2 className="text-base font-bold text-foreground">
+          {mode === "menu"
+            ? "どの要素から決めてみたいですか？"
+            : mode === "random"
+            ? "ランダムお題"
+            : mode === "color"
+            ? "色から発想する"
+            : mode === "birth"
+            ? "誕生石・星座から発想する"
+            : "質問に答えてみる"}
+        </h2>
         {mode !== "menu" && (
           <button
             type="button"
@@ -151,7 +154,7 @@ export default function SupportAssistant({
                 色から決める
               </p>
               <p className="text-xs text-foreground-muted">
-                和名・英名カラーのイメージから雰囲気を広げます
+                和名・英名カラーを一覧やランダムから選べます
               </p>
             </button>
 
@@ -164,7 +167,7 @@ export default function SupportAssistant({
                 誕生石・星座から決める
               </p>
               <p className="text-xs text-foreground-muted">
-                石言葉や星座のキーワードから設定を考えます
+                石言葉や12星座を一覧やランダムから選べます
               </p>
             </button>
 
@@ -286,7 +289,7 @@ export default function SupportAssistant({
         </div>
       )}
 
-      {/* 2. 色から決める */}
+      {/* 2. 色から決める（一覧選択 ＋ ランダム） */}
       {mode === "color" && (
         <div className="space-y-4">
           <div className="flex items-center gap-4 rounded-xl border border-border-subtle bg-background/50 p-4">
@@ -307,13 +310,71 @@ export default function SupportAssistant({
             </div>
           </div>
 
+          {/* 系統フィルタ */}
+          <div className="space-y-2">
+            <div className="flex flex-wrap gap-1.5">
+              <button
+                type="button"
+                onClick={() => setColorGroup("all")}
+                className={`rounded-full border px-2.5 py-1 text-[11px] font-medium transition ${
+                  colorGroup === "all"
+                    ? "border-accent bg-accent text-accent-foreground"
+                    : "border-border-subtle bg-surface text-foreground-muted hover:text-foreground"
+                }`}
+              >
+                すべて
+              </button>
+              {colorFilters.map((group) => (
+                <button
+                  key={group}
+                  type="button"
+                  onClick={() => setColorGroup(group)}
+                  className={`rounded-full border px-2.5 py-1 text-[11px] font-medium transition ${
+                    colorGroup === group
+                      ? "border-accent bg-accent text-accent-foreground"
+                      : "border-border-subtle bg-surface text-foreground-muted hover:text-foreground"
+                  }`}
+                >
+                  {group}
+                </button>
+              ))}
+            </div>
+
+            {/* 一覧から選択 */}
+            <div className="max-h-48 overflow-y-auto rounded-xl border border-border-subtle bg-background/40 p-2">
+              <div className="grid grid-cols-1 gap-1.5 sm:grid-cols-2">
+                {filteredColors.map((row) => {
+                  const isSelected = row.col1 === selectedColor.col1;
+                  return (
+                    <button
+                      key={row.col1}
+                      type="button"
+                      onClick={() => setSelectedColor(row)}
+                      className={`flex items-center gap-2.5 rounded-lg border px-2.5 py-1.5 text-left text-xs transition ${
+                        isSelected
+                          ? "border-accent bg-surface-muted font-semibold text-foreground"
+                          : "border-transparent hover:bg-surface-muted/60"
+                      }`}
+                    >
+                      <span
+                        className="h-4 w-4 shrink-0 rounded-full border border-black/15"
+                        style={{ backgroundColor: row.colorHex ?? "#888888" }}
+                      />
+                      <span className="truncate text-foreground">{row.col1}</span>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          </div>
+
           <div className="flex flex-wrap items-center justify-between gap-2">
             <button
               type="button"
               onClick={handleRandomColor}
               className="rounded-lg border border-border-subtle px-4 py-2 text-xs font-semibold text-foreground transition hover:bg-surface-muted"
             >
-              別の色を引く
+              ランダムで引く
             </button>
             <div className="flex items-center gap-2">
               <button
@@ -339,7 +400,7 @@ export default function SupportAssistant({
         </div>
       )}
 
-      {/* 3. 誕生石・星座から決める */}
+      {/* 3. 誕生石・星座から決める（一覧選択 ＋ ランダム） */}
       {mode === "birth" && (
         <div className="space-y-4">
           <div className="inline-flex rounded-lg border border-border-subtle bg-surface-muted/60 p-1 text-xs">
@@ -368,33 +429,99 @@ export default function SupportAssistant({
           </div>
 
           {birthTab === "stone" ? (
-            <div className="rounded-xl border border-border-subtle bg-background/50 p-4">
-              <div className="flex items-center gap-3">
-                {selectedStone.colorHex && (
-                  <span
-                    className="h-8 w-8 shrink-0 rounded-full border border-black/15"
-                    style={{ backgroundColor: selectedStone.colorHex }}
-                  />
-                )}
-                <div>
-                  <p className="text-sm font-bold text-foreground">
-                    {selectedStone.col1}（{selectedStone.col2}）
-                  </p>
-                  <p className="text-xs text-foreground-muted">
-                    {selectedStone.col3}
-                  </p>
+            <>
+              <div className="rounded-xl border border-border-subtle bg-background/50 p-4">
+                <div className="flex items-center gap-3">
+                  {selectedStone.colorHex && (
+                    <span
+                      className="h-8 w-8 shrink-0 rounded-full border border-black/15"
+                      style={{ backgroundColor: selectedStone.colorHex }}
+                    />
+                  )}
+                  <div>
+                    <p className="text-sm font-bold text-foreground">
+                      {selectedStone.col1}（{selectedStone.col2}）
+                    </p>
+                    <p className="text-xs text-foreground-muted">
+                      {selectedStone.col3}
+                    </p>
+                  </div>
                 </div>
               </div>
-            </div>
+
+              <div className="max-h-48 overflow-y-auto rounded-xl border border-border-subtle bg-background/40 p-2">
+                <div className="grid grid-cols-1 gap-1.5 sm:grid-cols-2">
+                  {DICTIONARY_CONFIG.stone.rows.map((row) => {
+                    const isSelected = row.col1 === selectedStone.col1;
+                    return (
+                      <button
+                        key={row.col1}
+                        type="button"
+                        onClick={() => setSelectedStone(row)}
+                        className={`flex items-center justify-between gap-2 rounded-lg border px-2.5 py-1.5 text-left text-xs transition ${
+                          isSelected
+                            ? "border-accent bg-surface-muted font-semibold text-foreground"
+                            : "border-transparent hover:bg-surface-muted/60"
+                        }`}
+                      >
+                        <span className="flex min-w-0 items-center gap-2">
+                          {row.colorHex && (
+                            <span
+                              className="h-3.5 w-3.5 shrink-0 rounded-full border border-black/15"
+                              style={{ backgroundColor: row.colorHex }}
+                            />
+                          )}
+                          <span className="truncate text-foreground">
+                            {row.col1}
+                          </span>
+                        </span>
+                        <span className="shrink-0 text-[11px] text-foreground-muted">
+                          {row.col2}
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            </>
           ) : (
-            <div className="rounded-xl border border-border-subtle bg-background/50 p-4">
-              <p className="text-sm font-bold text-foreground">
-                {selectedStar.col1}（{selectedStar.col2}）
-              </p>
-              <p className="mt-1 text-xs text-foreground-muted">
-                {selectedStar.col3}
-              </p>
-            </div>
+            <>
+              <div className="rounded-xl border border-border-subtle bg-background/50 p-4">
+                <p className="text-sm font-bold text-foreground">
+                  {selectedStar.col1}（{selectedStar.col2}）
+                </p>
+                <p className="mt-1 text-xs text-foreground-muted">
+                  {selectedStar.col3}
+                </p>
+              </div>
+
+              <div className="max-h-48 overflow-y-auto rounded-xl border border-border-subtle bg-background/40 p-2">
+                <div className="grid grid-cols-1 gap-1.5 sm:grid-cols-2">
+                  {zodiacRows.map((row) => {
+                    const isSelected = row.col1 === selectedStar.col1;
+                    return (
+                      <button
+                        key={row.col1}
+                        type="button"
+                        onClick={() => setSelectedStar(row)}
+                        className={`flex items-center justify-between gap-2 rounded-lg border px-2.5 py-1.5 text-left text-xs transition ${
+                          isSelected
+                            ? "border-accent bg-surface-muted font-semibold text-foreground"
+                            : "border-transparent hover:bg-surface-muted/60"
+                        }`}
+                      >
+                        <span className="truncate text-foreground">
+                          {row.col1}
+                        </span>
+                        <span className="shrink-0 text-[11px] text-foreground-muted">
+                          {row.col2.replace("12星座 ", "")}
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            </>
           )}
 
           <div className="flex flex-wrap items-center justify-between gap-2">
@@ -405,7 +532,7 @@ export default function SupportAssistant({
               }
               className="rounded-lg border border-border-subtle px-4 py-2 text-xs font-semibold text-foreground transition hover:bg-surface-muted"
             >
-              別の候補を引く
+              ランダムで引く
             </button>
             <div className="flex items-center gap-2">
               <button
@@ -421,7 +548,9 @@ export default function SupportAssistant({
                   const chosen =
                     birthTab === "stone" ? selectedStone : selectedStar;
                   const monthMatch =
-                    birthTab === "stone" ? chosen.col2.match(/^(\d+)月$/) : null;
+                    birthTab === "stone"
+                      ? chosen.col2.match(/^(\d+)月$/)
+                      : null;
                   onApply({
                     motif: chosen.col1,
                     birthday: monthMatch ? `${monthMatch[1]}月` : undefined,
@@ -436,9 +565,26 @@ export default function SupportAssistant({
         </div>
       )}
 
-      {/* 4. 質問に答えてみる */}
+      {/* 4. 質問に答えてみる（質問選択チップ ＋ ランダム切替） */}
       {mode === "prompt" && (
         <div className="space-y-4">
+          <div className="flex flex-wrap gap-1.5">
+            {prompts.map((item, idx) => (
+              <button
+                key={item.label}
+                type="button"
+                onClick={() => setPromptIndex(idx)}
+                className={`rounded-full border px-2.5 py-1 text-[11px] font-medium transition ${
+                  idx === promptIndex
+                    ? "border-accent bg-accent text-accent-foreground"
+                    : "border-border-subtle bg-surface text-foreground-muted hover:text-foreground"
+                }`}
+              >
+                {item.label}
+              </button>
+            ))}
+          </div>
+
           <div className="rounded-xl border border-border-subtle bg-background/50 p-4">
             <p className="mb-1 text-xs font-semibold text-foreground-muted">
               項目：{currentPrompt.label}
@@ -476,7 +622,7 @@ export default function SupportAssistant({
               onClick={handleNextPrompt}
               className="rounded-lg border border-border-subtle px-4 py-2 text-xs font-semibold text-foreground transition hover:bg-surface-muted"
             >
-              別の質問にする
+              次の質問にする
             </button>
             <div className="flex items-center gap-2">
               <button

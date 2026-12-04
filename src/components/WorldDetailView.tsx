@@ -133,7 +133,7 @@ export default function WorldDetailView({
               href={`/characters/new?worldId=${world.id}`}
               className="rounded-lg border border-border-subtle bg-surface-muted/60 px-3 py-1.5 text-xs font-medium text-foreground transition hover:bg-surface-muted"
             >
-              + この世界でキャラを新規作成
+              + キャラを新規作成
             </Link>
           </div>
 
