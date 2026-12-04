@@ -4,7 +4,7 @@
  */
 "use client";
 
-import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { useRouter } from "next/navigation";
 import DictionaryPanel from "@/components/DictionaryPanel";
 import { useNavigationGuard } from "@/components/NavigationGuardContext";
@@ -117,6 +117,7 @@ export default function WorldEditor({
     initialWorld ? "editor" : "ask"
   );
   const [supportModalOpen, setSupportModalOpen] = useState<boolean>(false);
+  const hasPushedGuardRef = useRef<boolean>(false);
 
   const applySupportResult = (result: SupportResult) => {
     if (result.mainColor && isValidHexColor(result.mainColor)) {
@@ -195,12 +196,27 @@ export default function WorldEditor({
   }, [isDirty, registerGuard]);
 
   useEffect(() => {
-    if (!isDirty) return;
+    if (!isDirty) {
+      hasPushedGuardRef.current = false;
+      return;
+    }
+    if (!hasPushedGuardRef.current) {
+      window.history.pushState({ ocGuard: true }, "", window.location.href);
+      hasPushedGuardRef.current = true;
+    }
     const handleBeforeUnload = (e: BeforeUnloadEvent) => {
       e.preventDefault();
     };
+    const handlePopState = () => {
+      window.history.pushState({ ocGuard: true }, "", window.location.href);
+      setPendingNavHref("__BACK__");
+    };
     window.addEventListener("beforeunload", handleBeforeUnload);
-    return () => window.removeEventListener("beforeunload", handleBeforeUnload);
+    window.addEventListener("popstate", handlePopState);
+    return () => {
+      window.removeEventListener("beforeunload", handleBeforeUnload);
+      window.removeEventListener("popstate", handlePopState);
+    };
   }, [isDirty]);
 
   const handleMainColorChange = (index: number, color: string) => {
@@ -326,6 +342,12 @@ export default function WorldEditor({
   const proceedNavigation = (target: string) => {
     if (target === "__CANCEL_DONE__") {
       onDone?.();
+    } else if (target === "__BACK__") {
+      if (onDone) {
+        onDone();
+      } else {
+        router.push("/worlds");
+      }
     } else {
       router.push(target);
     }

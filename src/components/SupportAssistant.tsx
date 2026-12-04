@@ -22,6 +22,7 @@ export interface SupportResult {
   mainColor?: string;
   birthday?: string;
   motif?: string;
+  motifColorHexes?: string[];
   customField?: { label: string; value: string };
 }
 
@@ -276,6 +277,11 @@ export default function SupportAssistant({
                   onApply({
                     mainColor: bundle.color.colorHex,
                     motif: bundle.motif.col1,
+                    motifColorHexes:
+                      bundle.motif.colorHexes ??
+                      (bundle.motif.colorHex
+                        ? [bundle.motif.colorHex]
+                        : undefined),
                     customField: answerText.trim()
                       ? { label: bundle.prompt.label, value: answerText.trim() }
                       : undefined,
@@ -570,6 +576,9 @@ export default function SupportAssistant({
                       : null;
                   onApply({
                     motif: chosen.col1,
+                    motifColorHexes: chosen.colorHex
+                      ? [chosen.colorHex]
+                      : undefined,
                     birthday: monthMatch ? `${monthMatch[1]}月` : undefined,
                     mainColor:
                       birthTab === "stone" && includeStoneColor

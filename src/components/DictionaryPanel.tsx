@@ -34,7 +34,11 @@ interface DictionaryPanelProps {
   /** 色選択時にカラーコードを返すコールバック（編集中連携用） */
   onSelectColor?: (hex: string, colorName: string) => void;
   /** モチーフテキストを返すコールバック（編集中連携用） */
-  onSelectMotif?: (text: string, category: CategoryKey) => void;
+  onSelectMotif?: (
+    text: string,
+    category: CategoryKey,
+    colorHexes?: string[]
+  ) => void;
   /** 2分割パネル向けのコンパクト表示 */
   compact?: boolean;
 }
@@ -71,6 +75,7 @@ function findUsingCharacters(
   return characters.filter((char) => {
     const textPool = [
       char.motif,
+      ...(char.motifItems ?? []).map((m) => m.name),
       ...char.customFields.map((f) => `${f.label} ${f.value}`),
     ]
       .join(" ")
@@ -127,7 +132,9 @@ export default function DictionaryPanel({
       return;
     }
     if (onSelectMotif) {
-      onSelectMotif(row.col1, category);
+      const hexes =
+        row.colorHexes ?? (row.colorHex ? [row.colorHex] : undefined);
+      onSelectMotif(row.col1, category, hexes);
     }
   };
 

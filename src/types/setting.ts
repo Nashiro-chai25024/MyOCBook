@@ -9,6 +9,13 @@ export interface CustomField {
   value: string;
 }
 
+/** 辞書やサポートから追加されるモチーフタグ（カラー見本付き） */
+export interface MotifItem {
+  id: string;
+  name: string;
+  colorHexes?: string[];
+}
+
 /** 世界観データ */
 export interface WorldCard {
   id: string;
@@ -40,6 +47,7 @@ export interface CharacterCard {
   age?: string;
   gender: string;
   motif: string;
+  motifItems?: MotifItem[];
   mainColors: string[];
   subColors: string[];
   customFields: CustomField[];
@@ -56,6 +64,7 @@ export interface CharacterCardInput {
   age: string;
   gender: string;
   motif: string;
+  motifItems: MotifItem[];
   mainColors: string[];
   subColors: string[];
   customFields: CustomField[];
@@ -70,6 +79,7 @@ export const SETTING_LIMITS = {
   AGE_MAX: 30,
   GENDER_MAX: 30,
   MOTIF_MAX: 100,
+  MOTIF_ITEMS_MAX: 20,
   FIELD_LABEL_MAX: 30,
   FIELD_VALUE_MAX: 500,
   MAIN_COLORS_MIN: 1,

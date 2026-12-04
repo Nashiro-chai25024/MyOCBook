@@ -82,15 +82,41 @@ export default function CharacterDetailView({
           </div>
         </div>
 
-        {/* モチーフ・カラー */}
-        <div className="border-b border-border-subtle px-4 py-3.5 last:border-b-0 sm:px-6">
-          <span className="mb-1 block text-xs font-semibold text-foreground-muted">
+        {/* モチーフ */}
+        <div className="border-b border-border-subtle px-4 py-3.5 sm:px-6">
+          <span className="mb-1.5 block text-xs font-semibold text-foreground-muted">
             モチーフ
           </span>
           {character.motif && (
-            <p className="mb-3 text-sm text-foreground">{character.motif}</p>
+            <p className="mb-2 text-sm text-foreground">{character.motif}</p>
           )}
+          {character.motifItems && character.motifItems.length > 0 ? (
+            <div className="flex flex-wrap gap-1.5">
+              {character.motifItems.map((item) => (
+                <span
+                  key={item.id}
+                  className="inline-flex items-center gap-1.5 rounded-full border border-border-subtle bg-background/60 px-3 py-1 text-xs font-medium text-foreground"
+                >
+                  {item.colorHexes?.slice(0, 3).map((hex, idx) => (
+                    <span
+                      key={`${item.id}-c-${idx}`}
+                      className="h-3 w-3 shrink-0 rounded-full border border-black/15"
+                      style={{ backgroundColor: hex }}
+                    />
+                  ))}
+                  <span>{item.name}</span>
+                </span>
+              ))}
+            </div>
+          ) : (
+            !character.motif && (
+              <p className="text-sm text-foreground">—</p>
+            )
+          )}
+        </div>
 
+        {/* カラー */}
+        <div className="border-b border-border-subtle px-4 py-3.5 last:border-b-0 sm:px-6">
           <div className="grid gap-3 pt-1 sm:grid-cols-2">
             {[
               { title: "メインカラー", colors: character.mainColors },

@@ -7,6 +7,7 @@ import {
   type CharacterCard,
   type CharacterCardInput,
   type CustomField,
+  type MotifItem,
   type WorldCard,
   type WorldCardInput,
 } from "@/types/setting";
@@ -128,6 +129,17 @@ function sanitizeCustomFields(fields: CustomField[]): CustomField[] {
     }))
     .filter((f) => f.label.length > 0 || f.value.length > 0)
     .slice(0, SETTING_LIMITS.CUSTOM_FIELDS_MAX);
+}
+
+function sanitizeMotifItems(items: MotifItem[]): MotifItem[] {
+  return items
+    .map((item) => ({
+      id: item.id,
+      name: item.name.trim().slice(0, SETTING_LIMITS.MOTIF_MAX),
+      colorHexes: item.colorHexes?.filter(isValidHexColor),
+    }))
+    .filter((item) => item.name.length > 0)
+    .slice(0, SETTING_LIMITS.MOTIF_ITEMS_MAX);
 }
 
 /** ストレージ変更の購読（useSyncExternalStore 用） */
@@ -291,6 +303,7 @@ export function createCharacterCard(input: CharacterCardInput): CharacterCard {
     age: input.age.trim().slice(0, SETTING_LIMITS.AGE_MAX),
     gender: input.gender.trim().slice(0, SETTING_LIMITS.GENDER_MAX),
     motif: input.motif.trim().slice(0, SETTING_LIMITS.MOTIF_MAX),
+    motifItems: sanitizeMotifItems(input.motifItems),
     mainColors: input.mainColors.slice(0, SETTING_LIMITS.MAIN_COLORS_MAX),
     subColors: input.subColors.slice(0, SETTING_LIMITS.SUB_COLORS_MAX),
     customFields: sanitizeCustomFields(input.customFields),
@@ -314,6 +327,7 @@ export function updateCharacterCard(id: string, input: CharacterCardInput): void
           age: input.age.trim().slice(0, SETTING_LIMITS.AGE_MAX),
           gender: input.gender.trim().slice(0, SETTING_LIMITS.GENDER_MAX),
           motif: input.motif.trim().slice(0, SETTING_LIMITS.MOTIF_MAX),
+          motifItems: sanitizeMotifItems(input.motifItems),
           mainColors: input.mainColors.slice(0, SETTING_LIMITS.MAIN_COLORS_MAX),
           subColors: input.subColors.slice(0, SETTING_LIMITS.SUB_COLORS_MAX),
           customFields: sanitizeCustomFields(input.customFields),

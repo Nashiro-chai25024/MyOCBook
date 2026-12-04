@@ -4,7 +4,7 @@
  */
 "use client";
 
-import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { useRouter } from "next/navigation";
 import DictionaryPanel from "@/components/DictionaryPanel";
 import { useNavigationGuard } from "@/components/NavigationGuardContext";
@@ -32,6 +32,7 @@ import {
   type CharacterCard,
   type CharacterCardInput,
   type CustomField,
+  type MotifItem,
 } from "@/types/setting";
 
 interface CharacterEditorProps {
@@ -132,6 +133,9 @@ export default function CharacterEditor({
   const [age, setAge] = useState<string>(initialCharacter?.age ?? "");
   const [gender, setGender] = useState<string>(initialCharacter?.gender ?? "");
   const [motif, setMotif] = useState<string>(initialCharacter?.motif ?? "");
+  const [motifItems, setMotifItems] = useState<MotifItem[]>(
+    initialCharacter?.motifItems ?? []
+  );
   const [mainColors, setMainColors] = useState<string[]>(
     initialCharacter?.mainColors.length
       ? initialCharacter.mainColors
@@ -157,6 +161,32 @@ export default function CharacterEditor({
     initialCharacter ? "editor" : "ask"
   );
   const [supportModalOpen, setSupportModalOpen] = useState<boolean>(false);
+  const hasPushedGuardRef = useRef<boolean>(false);
+
+  const addMotifItem = (nameText: string, colorHexes?: string[]) => {
+    const trimmed = nameText.trim().slice(0, SETTING_LIMITS.MOTIF_MAX);
+    if (!trimmed) return;
+    setMotifItems((prev) => {
+      if (prev.some((item) => item.name === trimmed)) {
+        return prev;
+      }
+      if (prev.length >= SETTING_LIMITS.MOTIF_ITEMS_MAX) {
+        return prev;
+      }
+      return [
+        ...prev,
+        {
+          id: createId(),
+          name: trimmed,
+          colorHexes: colorHexes?.filter(isValidHexColor),
+        },
+      ];
+    });
+  };
+
+  const handleRemoveMotifItem = (id: string) => {
+    setMotifItems((prev) => prev.filter((item) => item.id !== id));
+  };
 
   const applySupportResult = (result: SupportResult) => {
     if (result.mainColor && isValidHexColor(result.mainColor)) {
@@ -175,11 +205,7 @@ export default function CharacterEditor({
       }
     }
     if (result.motif) {
-      setMotif((prev) => {
-        const current = prev.trim();
-        const next = current ? `${current} / ${result.motif}` : result.motif!;
-        return next.slice(0, SETTING_LIMITS.MOTIF_MAX);
-      });
+      addMotifItem(result.motif, result.motifColorHexes);
     }
     if (result.customField) {
       const field = result.customField;
@@ -208,6 +234,7 @@ export default function CharacterEditor({
         age: initialCharacter?.age ?? "",
         gender: initialCharacter?.gender ?? "",
         motif: initialCharacter?.motif ?? "",
+        motifItems: initialCharacter?.motifItems ?? [],
         mainColors: initialCharacter?.mainColors.length
           ? initialCharacter.mainColors
           : [DEFAULT_MAIN_COLOR],
@@ -233,6 +260,7 @@ export default function CharacterEditor({
         age,
         gender,
         motif,
+        motifItems,
         mainColors,
         subColors,
         customFields,
@@ -249,6 +277,7 @@ export default function CharacterEditor({
       age,
       gender,
       motif,
+      motifItems,
       mainColors,
       subColors,
       customFields,
@@ -267,12 +296,27 @@ export default function CharacterEditor({
   }, [isDirty, registerGuard]);
 
   useEffect(() => {
-    if (!isDirty) return;
+    if (!isDirty) {
+      hasPushedGuardRef.current = false;
+      return;
+    }
+    if (!hasPushedGuardRef.current) {
+      window.history.pushState({ ocGuard: true }, "", window.location.href);
+      hasPushedGuardRef.current = true;
+    }
     const handleBeforeUnload = (e: BeforeUnloadEvent) => {
       e.preventDefault();
     };
+    const handlePopState = () => {
+      window.history.pushState({ ocGuard: true }, "", window.location.href);
+      setPendingNavHref("__BACK__");
+    };
     window.addEventListener("beforeunload", handleBeforeUnload);
-    return () => window.removeEventListener("beforeunload", handleBeforeUnload);
+    window.addEventListener("popstate", handlePopState);
+    return () => {
+      window.removeEventListener("beforeunload", handleBeforeUnload);
+      window.removeEventListener("popstate", handlePopState);
+    };
   }, [isDirty]);
 
   const handleOpenCategoryDictionary = (category: CategoryKey) => {
@@ -309,42 +353,12 @@ export default function CharacterEditor({
     });
   };
 
-  const handleSelectMotifFromDict = (text: string, category: CategoryKey) => {
-    const labelMap: Record<CategoryKey, string> = {
-      flower: "花",
-      stone: "石",
-      constellation: "星",
-      color: "色",
-      idea: "アイデア",
-    };
-    const targetLabel = labelMap[category];
-    setCustomFields((prev) => {
-      const existingIndex = prev.findIndex(
-        (f) => f.label.trim() === targetLabel
-      );
-      if (existingIndex >= 0) {
-        return prev.map((f, idx) => {
-          if (idx !== existingIndex) return f;
-          const current = f.value.trim();
-          const next = current ? `${current} / ${text}` : text;
-          return {
-            ...f,
-            value: next.slice(0, SETTING_LIMITS.FIELD_VALUE_MAX),
-          };
-        });
-      }
-      if (prev.length >= SETTING_LIMITS.CUSTOM_FIELDS_MAX) {
-        return prev;
-      }
-      return [
-        ...prev,
-        {
-          id: createId(),
-          label: targetLabel,
-          value: text.slice(0, SETTING_LIMITS.FIELD_VALUE_MAX),
-        },
-      ];
-    });
+  const handleSelectMotifFromDict = (
+    text: string,
+    _category: CategoryKey,
+    colorHexes?: string[]
+  ) => {
+    addMotifItem(text, colorHexes);
   };
 
   const currentBirthday = formatBirthday(
@@ -432,6 +446,7 @@ export default function CharacterEditor({
       age,
       gender,
       motif,
+      motifItems,
       mainColors,
       subColors,
       customFields,
@@ -452,6 +467,12 @@ export default function CharacterEditor({
   const proceedNavigation = (target: string) => {
     if (target === "__CANCEL_DONE__") {
       onDone?.();
+    } else if (target === "__BACK__") {
+      if (onDone) {
+        onDone();
+      } else {
+        router.push("/characters");
+      }
     } else {
       router.push(target);
     }
@@ -820,7 +841,7 @@ export default function CharacterEditor({
         </div>
       </div>
 
-      {/* モチーフ（テキスト・カラー） */}
+      {/* モチーフ（テキスト ＋ 辞書タグ） */}
       <div className="border-b border-border-subtle px-4 py-3.5 sm:px-6">
         <div className="mb-1.5 flex flex-wrap items-center justify-between gap-2">
           <div className="flex flex-wrap items-center gap-1.5">
@@ -862,10 +883,40 @@ export default function CharacterEditor({
           maxLength={SETTING_LIMITS.MOTIF_MAX}
           value={motif}
           onChange={(e) => setMotif(e.target.value)}
-          className="mb-3 w-full bg-transparent text-sm text-foreground outline-none"
+          className="w-full bg-transparent text-sm text-foreground outline-none"
         />
 
-        {/* カラー設定（メイン1〜2色 / サブ0〜2色） */}
+        {motifItems.length > 0 && (
+          <div className="mt-2.5 flex flex-wrap gap-1.5">
+            {motifItems.map((item) => (
+              <span
+                key={item.id}
+                className="inline-flex items-center gap-1.5 rounded-full border border-border-subtle bg-background/60 px-2.5 py-1 text-xs font-medium text-foreground"
+              >
+                {item.colorHexes?.slice(0, 3).map((hex, idx) => (
+                  <span
+                    key={`${item.id}-c-${idx}`}
+                    className="h-3 w-3 shrink-0 rounded-full border border-black/15"
+                    style={{ backgroundColor: hex }}
+                  />
+                ))}
+                <span>{item.name}</span>
+                <button
+                  type="button"
+                  onClick={() => handleRemoveMotifItem(item.id)}
+                  aria-label={`${item.name}を削除`}
+                  className="ml-0.5 text-[11px] text-foreground-muted hover:text-danger"
+                >
+                  ✕
+                </button>
+              </span>
+            ))}
+          </div>
+        )}
+      </div>
+
+      {/* カラー設定（メイン1〜2色 / サブ0〜2色） */}
+      <div className="border-b border-border-subtle px-4 py-3.5 sm:px-6">
         <div className="grid gap-3 pt-1 sm:grid-cols-2">
           {(
             [
@@ -1119,7 +1170,9 @@ export default function CharacterEditor({
               allowCategorySwitch
               onCategoryChange={setDictCategory}
               onSelectColor={(hex) => handleSelectColorFromDict(hex)}
-              onSelectMotif={(text, cat) => handleSelectMotifFromDict(text, cat)}
+              onSelectMotif={(text, cat, hexes) =>
+                handleSelectMotifFromDict(text, cat, hexes)
+              }
               compact
             />
           </aside>
