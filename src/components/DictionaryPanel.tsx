@@ -34,7 +34,7 @@ interface DictionaryPanelProps {
   /** 色選択時にカラーコードを返すコールバック（編集中連携用） */
   onSelectColor?: (hex: string, colorName: string) => void;
   /** モチーフテキストを返すコールバック（編集中連携用） */
-  onSelectMotif?: (text: string) => void;
+  onSelectMotif?: (text: string, category: CategoryKey) => void;
   /** 2分割パネル向けのコンパクト表示 */
   compact?: boolean;
 }
@@ -127,7 +127,7 @@ export default function DictionaryPanel({
       return;
     }
     if (onSelectMotif) {
-      onSelectMotif(row.col1);
+      onSelectMotif(row.col1, category);
     }
   };
 
@@ -161,7 +161,9 @@ export default function DictionaryPanel({
           </div>
         )}
         <IdeaDictionaryPanel
-          onSelectMotif={onSelectMotif}
+          onSelectMotif={
+            onSelectMotif ? (text) => onSelectMotif(text, "idea") : undefined
+          }
           compact={compact}
         />
       </div>
@@ -403,14 +405,21 @@ export default function DictionaryPanel({
                         compact ? "px-2.5 py-2" : "px-3 py-3 sm:px-5"
                       }`}
                     >
-                      <div className="flex items-center gap-2">
-                        {showColorInFirstCol && row.colorHex && (
-                          <span
-                            className="h-3.5 w-3.5 shrink-0 rounded-full border border-black/15"
-                            style={{ backgroundColor: row.colorHex }}
-                          />
+                      <div className="flex items-center justify-between gap-2">
+                        <div className="flex items-center gap-2">
+                          {showColorInFirstCol && row.colorHex && (
+                            <span
+                              className="h-3.5 w-3.5 shrink-0 rounded-full border border-black/15"
+                              style={{ backgroundColor: row.colorHex }}
+                            />
+                          )}
+                          <span>{row.col1}</span>
+                        </div>
+                        {hasInteractiveAction && (
+                          <span className="shrink-0 rounded border border-border-subtle bg-surface-muted/80 px-1.5 py-0.5 text-[10px] font-semibold text-foreground-muted">
+                            {category === "color" ? "選択" : "＋追加"}
+                          </span>
                         )}
-                        <span>{row.col1}</span>
                       </div>
                       {usingChars.length > 0 && (
                         <div className="mt-1 flex flex-wrap gap-1">

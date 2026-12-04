@@ -309,11 +309,41 @@ export default function CharacterEditor({
     });
   };
 
-  const handleSelectMotifFromDict = (text: string) => {
-    setMotif((prev) => {
-      const current = prev.trim();
-      const next = current ? `${current} / ${text}` : text;
-      return next.slice(0, SETTING_LIMITS.MOTIF_MAX);
+  const handleSelectMotifFromDict = (text: string, category: CategoryKey) => {
+    const labelMap: Record<CategoryKey, string> = {
+      flower: "花",
+      stone: "石",
+      constellation: "星",
+      color: "色",
+      idea: "アイデア",
+    };
+    const targetLabel = labelMap[category];
+    setCustomFields((prev) => {
+      const existingIndex = prev.findIndex(
+        (f) => f.label.trim() === targetLabel
+      );
+      if (existingIndex >= 0) {
+        return prev.map((f, idx) => {
+          if (idx !== existingIndex) return f;
+          const current = f.value.trim();
+          const next = current ? `${current} / ${text}` : text;
+          return {
+            ...f,
+            value: next.slice(0, SETTING_LIMITS.FIELD_VALUE_MAX),
+          };
+        });
+      }
+      if (prev.length >= SETTING_LIMITS.CUSTOM_FIELDS_MAX) {
+        return prev;
+      }
+      return [
+        ...prev,
+        {
+          id: createId(),
+          label: targetLabel,
+          value: text.slice(0, SETTING_LIMITS.FIELD_VALUE_MAX),
+        },
+      ];
     });
   };
 
@@ -1087,7 +1117,7 @@ export default function CharacterEditor({
               allowCategorySwitch
               onCategoryChange={setDictCategory}
               onSelectColor={(hex) => handleSelectColorFromDict(hex)}
-              onSelectMotif={handleSelectMotifFromDict}
+              onSelectMotif={(text, cat) => handleSelectMotifFromDict(text, cat)}
               compact
             />
           </aside>
