@@ -5,6 +5,7 @@
 "use client";
 
 import { useMemo, useState, useSyncExternalStore } from "react";
+import IdeaDictionaryPanel from "@/components/IdeaDictionaryPanel";
 import {
   DICTIONARY_CONFIG,
   type CategoryKey,
@@ -12,6 +13,7 @@ import {
 } from "@/data/dictionaries";
 import {
   buildBirthFlowerSearchUrl,
+  buildFlowerPhotoSearchUrl,
   buildHanakomonSearchUrl,
   buildKeywordSearchUrl,
 } from "@/lib/externalSearch";
@@ -131,6 +133,40 @@ export default function DictionaryPanel({
 
   const hasInteractiveAction =
     (category === "color" && Boolean(onSelectColor)) || Boolean(onSelectMotif);
+
+  if (category === "idea") {
+    return (
+      <div className="space-y-3">
+        {hasInteractiveAction && (
+          <p className="text-[11px] text-foreground-muted">
+            行をタップすると編集中のキャラクターへ反映されます
+          </p>
+        )}
+        {allowCategorySwitch && (
+          <div className="flex flex-wrap gap-1.5">
+            {CATEGORY_TABS.map((tab) => (
+              <button
+                key={tab.key}
+                type="button"
+                onClick={() => handleCategorySelect(tab.key)}
+                className={`rounded-lg border px-3 py-1 text-xs font-semibold transition ${
+                  category === tab.key
+                    ? "border-accent bg-accent text-accent-foreground"
+                    : "border-border-subtle bg-surface text-foreground-muted hover:bg-surface-muted hover:text-foreground"
+                }`}
+              >
+                {tab.label}
+              </button>
+            ))}
+          </div>
+        )}
+        <IdeaDictionaryPanel
+          onSelectMotif={onSelectMotif}
+          compact={compact}
+        />
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-3">
@@ -309,16 +345,29 @@ export default function DictionaryPanel({
               >
                 {config.headers[1]}
               </th>
-              <th className={compact ? "px-2.5 py-2" : "px-3 py-3 sm:px-5"}>
+              <th
+                className={`${
+                  category === "flower" ? "border-r border-border-subtle " : ""
+                }${compact ? "px-2.5 py-2" : "px-3 py-3 sm:px-5"}`}
+              >
                 {config.headers[2]}
               </th>
+              {category === "flower" && (
+                <th
+                  className={`whitespace-nowrap ${
+                    compact ? "px-2.5 py-2" : "px-3 py-3 sm:px-5"
+                  }`}
+                >
+                  写真
+                </th>
+              )}
             </tr>
           </thead>
           <tbody>
             {filteredRows.length === 0 ? (
               <tr>
                 <td
-                  colSpan={3}
+                  colSpan={category === "flower" ? 4 : 3}
                   className="px-4 py-8 text-center text-xs text-foreground-muted"
                 >
                   該当する項目がありません
@@ -331,6 +380,10 @@ export default function DictionaryPanel({
                   row,
                   characters
                 );
+                const showColorInFirstCol =
+                  category === "color" || category === "stone";
+                const flowerColors =
+                  row.colorHexes ?? (row.colorHex ? [row.colorHex] : []);
                 return (
                   <tr
                     key={`${row.col1}-${index}`}
@@ -350,7 +403,15 @@ export default function DictionaryPanel({
                         compact ? "px-2.5 py-2" : "px-3 py-3 sm:px-5"
                       }`}
                     >
-                      <div>{row.col1}</div>
+                      <div className="flex items-center gap-2">
+                        {showColorInFirstCol && row.colorHex && (
+                          <span
+                            className="h-3.5 w-3.5 shrink-0 rounded-full border border-black/15"
+                            style={{ backgroundColor: row.colorHex }}
+                          />
+                        )}
+                        <span>{row.col1}</span>
+                      </div>
                       {usingChars.length > 0 && (
                         <div className="mt-1 flex flex-wrap gap-1">
                           {usingChars.map((char) => (
@@ -376,23 +437,45 @@ export default function DictionaryPanel({
                         compact ? "px-2.5 py-2" : "px-3 py-3 sm:px-5"
                       }`}
                     >
-                      <span className="inline-flex items-center gap-1.5">
-                        {row.colorHex && (
-                          <span
-                            className="h-3.5 w-3.5 shrink-0 rounded-full border border-black/15"
-                            style={{ backgroundColor: row.colorHex }}
-                          />
-                        )}
+                      <span className="inline-flex flex-wrap items-center gap-1.5">
+                        {category === "flower" &&
+                          flowerColors.map((hex, cIdx) => (
+                            <span
+                              key={`fc-${cIdx}`}
+                              className="h-3.5 w-3.5 shrink-0 rounded-full border border-black/15"
+                              style={{ backgroundColor: hex }}
+                            />
+                          ))}
                         <span className="font-mono text-xs">{row.col2}</span>
                       </span>
                     </td>
                     <td
                       className={`text-foreground ${
-                        compact ? "px-2.5 py-2" : "px-3 py-3 sm:px-5"
-                      }`}
+                        category === "flower"
+                          ? "border-r border-border-subtle "
+                          : ""
+                      }${compact ? "px-2.5 py-2" : "px-3 py-3 sm:px-5"}`}
                     >
                       {row.col3}
                     </td>
+                    {category === "flower" && (
+                      <td
+                        className={`whitespace-nowrap ${
+                          compact ? "px-2.5 py-2" : "px-3 py-3 sm:px-5"
+                        }`}
+                      >
+                        <a
+                          href={buildFlowerPhotoSearchUrl(row.col1)}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          onClick={(e) => e.stopPropagation()}
+                          className="inline-flex items-center gap-1 rounded-md border border-border-subtle bg-surface-muted/60 px-2 py-1 text-[11px] font-medium text-foreground transition hover:bg-surface-muted"
+                        >
+                          <span>写真を調べる</span>
+                          <span aria-hidden="true">↗</span>
+                        </a>
+                      </td>
+                    )}
                   </tr>
                 );
               })

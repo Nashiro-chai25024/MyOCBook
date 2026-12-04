@@ -514,7 +514,7 @@ export default function SupportAssistant({
                           {row.col1}
                         </span>
                         <span className="shrink-0 text-[11px] text-foreground-muted">
-                          {row.col2.replace("12星座 ", "")}
+                          {row.col2.replace("黄道12星座 ", "")}
                         </span>
                       </button>
                     );

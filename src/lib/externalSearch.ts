@@ -31,3 +31,26 @@ export function buildKeywordSearchUrl(keyword: string, topic = ""): string {
   const q = [keyword.trim(), topic.trim()].filter(Boolean).join(" ");
   return `https://www.google.com/search?q=${encodeURIComponent(q || "創作 モチーフ")}`;
 }
+
+/**
+ * 花の名前からGoogle画像検索を開くURLを生成します。
+ */
+export function buildFlowerPhotoSearchUrl(flowerName: string): string {
+  const baseName = flowerName.replace(/（.*?）/g, "").trim();
+  const query = `${baseName || flowerName} 花`;
+  return `https://www.google.com/search?tbm=isch&q=${encodeURIComponent(query)}`;
+}
+
+/**
+ * 入力した日本語単語を指定言語コードのGoogle翻訳で開くURLを生成します。
+ */
+export function buildGoogleTranslateUrl(
+  text: string,
+  targetLangCode: string
+): string {
+  const trimmed = text.trim();
+  if (!trimmed) {
+    return `https://translate.google.com/?sl=ja&tl=${encodeURIComponent(targetLangCode)}`;
+  }
+  return `https://translate.google.com/?sl=ja&tl=${encodeURIComponent(targetLangCode)}&text=${encodeURIComponent(trimmed)}&op=translate`;
+}
