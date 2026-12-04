@@ -61,7 +61,7 @@ export default function WorldDetailView({
             <span className="mb-2 block text-xs font-semibold text-foreground-muted">
               イメージカラー
             </span>
-            <div className="grid gap-3 rounded-lg bg-surface-muted/60 p-3 sm:grid-cols-2">
+            <div className="grid gap-3 pt-1 sm:grid-cols-2">
               {[
                 { title: "メインカラー", colors: mainColors },
                 { title: "サブカラー", colors: subColors },

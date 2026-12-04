@@ -408,10 +408,24 @@ export default function DictionaryPanel({
                       <div className="flex items-center justify-between gap-2">
                         <div className="flex items-center gap-2">
                           {showColorInFirstCol && row.colorHex && (
-                            <span
-                              className="h-3.5 w-3.5 shrink-0 rounded-full border border-black/15"
-                              style={{ backgroundColor: row.colorHex }}
-                            />
+                            category === "stone" && onSelectColor ? (
+                              <button
+                                type="button"
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  onSelectColor(row.colorHex!, row.col1);
+                                }}
+                                title="この色をカラーに設定"
+                                aria-label={`${row.col1}の色を設定`}
+                                className="h-4 w-4 shrink-0 rounded-full border border-black/20 transition hover:scale-110"
+                                style={{ backgroundColor: row.colorHex }}
+                              />
+                            ) : (
+                              <span
+                                className="h-3.5 w-3.5 shrink-0 rounded-full border border-black/15"
+                                style={{ backgroundColor: row.colorHex }}
+                              />
+                            )
                           )}
                           <span>{row.col1}</span>
                         </div>
@@ -448,13 +462,28 @@ export default function DictionaryPanel({
                     >
                       <span className="inline-flex flex-wrap items-center gap-1.5">
                         {category === "flower" &&
-                          flowerColors.map((hex, cIdx) => (
-                            <span
-                              key={`fc-${cIdx}`}
-                              className="h-3.5 w-3.5 shrink-0 rounded-full border border-black/15"
-                              style={{ backgroundColor: hex }}
-                            />
-                          ))}
+                          flowerColors.map((hex, cIdx) =>
+                            onSelectColor ? (
+                              <button
+                                key={`fc-${cIdx}`}
+                                type="button"
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  onSelectColor(hex, row.col1);
+                                }}
+                                title="この色をカラーに設定"
+                                aria-label={`${row.col1}の色を設定`}
+                                className="h-4 w-4 shrink-0 rounded-full border border-black/20 transition hover:scale-110"
+                                style={{ backgroundColor: hex }}
+                              />
+                            ) : (
+                              <span
+                                key={`fc-${cIdx}`}
+                                className="h-3.5 w-3.5 shrink-0 rounded-full border border-black/15"
+                                style={{ backgroundColor: hex }}
+                              />
+                            )
+                          )}
                         <span className="font-mono text-xs">{row.col2}</span>
                       </span>
                     </td>

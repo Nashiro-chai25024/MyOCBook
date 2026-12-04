@@ -517,7 +517,7 @@ export default function WorldEditor({
             <span className="mb-2 block text-xs font-semibold text-foreground-muted">
               イメージカラー
             </span>
-            <div className="grid gap-3 rounded-lg bg-surface-muted/60 p-3 sm:grid-cols-2">
+            <div className="grid gap-3 pt-1 sm:grid-cols-2">
               {(
                 [
                   {
@@ -704,21 +704,6 @@ export default function WorldEditor({
             )}
           </div>
 
-          {/* ⊕ 設定の追加 ボタン */}
-          <div className="border-b border-border-subtle px-4 py-3 sm:px-6">
-            <button
-              type="button"
-              onClick={handleAddCustomField}
-              disabled={customFields.length >= SETTING_LIMITS.CUSTOM_FIELDS_MAX}
-              className="inline-flex items-center gap-2 text-sm font-medium text-foreground transition hover:opacity-75 disabled:opacity-40"
-            >
-              <span className="flex h-5 w-5 items-center justify-center rounded-full border border-foreground text-xs">
-                ＋
-              </span>
-              設定の追加
-            </button>
-          </div>
-
           {/* 追加された設定項目リスト */}
           {customFields.map((field) => (
             <div
@@ -762,6 +747,21 @@ export default function WorldEditor({
               />
             </div>
           ))}
+
+          {/* ⊕ 設定の追加 ボタン */}
+          <div className="border-b border-border-subtle px-4 py-3 sm:px-6">
+            <button
+              type="button"
+              onClick={handleAddCustomField}
+              disabled={customFields.length >= SETTING_LIMITS.CUSTOM_FIELDS_MAX}
+              className="inline-flex items-center gap-2 text-sm font-medium text-foreground transition hover:opacity-75 disabled:opacity-40"
+            >
+              <span className="flex h-5 w-5 items-center justify-center rounded-full border border-foreground text-xs">
+                ＋
+              </span>
+              設定の追加
+            </button>
+          </div>
 
           {errorMessage && (
             <div className="border-b border-border-subtle bg-danger/10 px-4 py-2.5 text-xs font-medium text-danger sm:px-6">

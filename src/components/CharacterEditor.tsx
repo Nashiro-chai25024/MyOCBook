@@ -866,7 +866,7 @@ export default function CharacterEditor({
         />
 
         {/* カラー設定（メイン1〜2色 / サブ0〜2色） */}
-        <div className="grid gap-3 rounded-lg bg-surface-muted/60 p-3 sm:grid-cols-2">
+        <div className="grid gap-3 pt-1 sm:grid-cols-2">
           {(
             [
               {
@@ -981,21 +981,6 @@ export default function CharacterEditor({
         </div>
       </div>
 
-      {/* ⊕ 設定の追加 ボタン */}
-      <div className="border-b border-border-subtle px-4 py-3 sm:px-6">
-        <button
-          type="button"
-          onClick={handleAddCustomField}
-          disabled={customFields.length >= SETTING_LIMITS.CUSTOM_FIELDS_MAX}
-          className="inline-flex items-center gap-2 text-sm font-medium text-foreground transition hover:opacity-75 disabled:opacity-40"
-        >
-          <span className="flex h-5 w-5 items-center justify-center rounded-full border border-foreground text-xs">
-            ＋
-          </span>
-          設定の追加
-        </button>
-      </div>
-
       {/* 追加された設定項目リスト */}
       {customFields.map((field) => (
         <div
@@ -1038,6 +1023,21 @@ export default function CharacterEditor({
         </div>
       ))}
 
+      {/* ⊕ 設定の追加 ボタン */}
+      <div className="border-b border-border-subtle px-4 py-3 sm:px-6">
+        <button
+          type="button"
+          onClick={handleAddCustomField}
+          disabled={customFields.length >= SETTING_LIMITS.CUSTOM_FIELDS_MAX}
+          className="inline-flex items-center gap-2 text-sm font-medium text-foreground transition hover:opacity-75 disabled:opacity-40"
+        >
+          <span className="flex h-5 w-5 items-center justify-center rounded-full border border-foreground text-xs">
+            ＋
+          </span>
+          設定の追加
+        </button>
+      </div>
+
       {errorMessage && (
         <div className="border-b border-border-subtle bg-danger/10 px-4 py-2.5 text-xs font-medium text-danger sm:px-6">
           {errorMessage}
@@ -1078,10 +1078,12 @@ export default function CharacterEditor({
               </button>
             </div>
 
-            {dictCategory === "color" && (
+            {(dictCategory === "color" ||
+              dictCategory === "flower" ||
+              dictCategory === "stone") && (
               <div className="mb-3 flex flex-wrap items-center gap-1.5 rounded-lg bg-surface-muted/60 p-2 text-[11px]">
                 <span className="font-semibold text-foreground-muted">
-                  反映先：
+                  色反映先：
                 </span>
                 {[
                   { group: "main" as const, index: 0, label: "メイン1" },

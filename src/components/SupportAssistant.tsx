@@ -62,6 +62,7 @@ export default function SupportAssistant({
 
   // 誕生石・星座から決める用
   const [birthTab, setBirthTab] = useState<"stone" | "constellation">("stone");
+  const [includeStoneColor, setIncludeStoneColor] = useState<boolean>(true);
   const [selectedStone, setSelectedStone] = useState<DictionaryRow>(
     () => DICTIONARY_CONFIG.stone.rows[0]
   );
@@ -524,6 +525,22 @@ export default function SupportAssistant({
             </>
           )}
 
+          {birthTab === "stone" && selectedStone.colorHex && (
+            <label className="flex cursor-pointer items-center gap-2 rounded-lg border border-border-subtle bg-background/40 px-3 py-2 text-xs text-foreground">
+              <input
+                type="checkbox"
+                checked={includeStoneColor}
+                onChange={(e) => setIncludeStoneColor(e.target.checked)}
+                className="h-4 w-4 accent-accent"
+              />
+              <span
+                className="h-3.5 w-3.5 shrink-0 rounded-full border border-black/15"
+                style={{ backgroundColor: selectedStone.colorHex }}
+              />
+              <span>この石の色もメインカラーに設定する</span>
+            </label>
+          )}
+
           <div className="flex flex-wrap items-center justify-between gap-2">
             <button
               type="button"
@@ -554,6 +571,10 @@ export default function SupportAssistant({
                   onApply({
                     motif: chosen.col1,
                     birthday: monthMatch ? `${monthMatch[1]}月` : undefined,
+                    mainColor:
+                      birthTab === "stone" && includeStoneColor
+                        ? selectedStone.colorHex
+                        : undefined,
                   });
                 }}
                 className="rounded-lg bg-accent px-5 py-2 text-xs font-semibold text-accent-foreground transition hover:opacity-90"

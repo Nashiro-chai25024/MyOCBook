@@ -91,7 +91,7 @@ export default function CharacterDetailView({
             <p className="mb-3 text-sm text-foreground">{character.motif}</p>
           )}
 
-          <div className="grid gap-3 rounded-lg bg-surface-muted/60 p-3 sm:grid-cols-2">
+          <div className="grid gap-3 pt-1 sm:grid-cols-2">
             {[
               { title: "メインカラー", colors: character.mainColors },
               { title: "サブカラー", colors: character.subColors },
