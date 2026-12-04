@@ -5,6 +5,7 @@
 import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import { NavigationGuardProvider } from "@/components/NavigationGuardContext";
+import PwaRegister from "@/components/PwaRegister";
 import ThemeSync from "@/components/ThemeSync";
 import "./globals.css";
 
@@ -21,6 +22,11 @@ const geistMono = Geist_Mono({
 export const metadata: Metadata = {
   title: "MyOCBook",
   description: "一次創作の発想の引き出しを増やし、設定をコンパクトに記録・整理できる設定帳アプリ",
+  appleWebApp: {
+    capable: true,
+    statusBarStyle: "default",
+    title: "MyOCBook",
+  },
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
@@ -30,6 +36,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
     >
       <body className="min-h-full flex flex-col">
+        <PwaRegister />
         <ThemeSync />
         <NavigationGuardProvider>{children}</NavigationGuardProvider>
       </body>
