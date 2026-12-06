@@ -20,6 +20,7 @@ export type SupportMode = "menu" | "random" | "color" | "birth" | "prompt";
 
 export interface SupportResult {
   mainColor?: string;
+  colorTarget?: { group: "main" | "sub"; index: number };
   birthday?: string;
   motif?: string;
   motifColorHexes?: string[];
@@ -64,6 +65,10 @@ export default function SupportAssistant({
   // 誕生石・星座から決める用
   const [birthTab, setBirthTab] = useState<"stone" | "constellation">("stone");
   const [includeStoneColor, setIncludeStoneColor] = useState<boolean>(true);
+  const [stoneColorTarget, setStoneColorTarget] = useState<{
+    group: "main" | "sub";
+    index: number;
+  }>({ group: "main", index: 0 });
   const [selectedStone, setSelectedStone] = useState<DictionaryRow>(
     () => DICTIONARY_CONFIG.stone.rows[0]
   );
@@ -532,19 +537,56 @@ export default function SupportAssistant({
           )}
 
           {birthTab === "stone" && selectedStone.colorHex && (
-            <label className="flex cursor-pointer items-center gap-2 rounded-lg border border-border-subtle bg-background/40 px-3 py-2 text-xs text-foreground">
-              <input
-                type="checkbox"
-                checked={includeStoneColor}
-                onChange={(e) => setIncludeStoneColor(e.target.checked)}
-                className="h-4 w-4 accent-accent"
-              />
-              <span
-                className="h-3.5 w-3.5 shrink-0 rounded-full border border-black/15"
-                style={{ backgroundColor: selectedStone.colorHex }}
-              />
-              <span>この石の色もメインカラーに設定する</span>
-            </label>
+            <div className="space-y-2 rounded-lg border border-border-subtle bg-background/40 px-3 py-2 text-xs text-foreground">
+              <label className="flex cursor-pointer items-center gap-2">
+                <input
+                  type="checkbox"
+                  checked={includeStoneColor}
+                  onChange={(e) => setIncludeStoneColor(e.target.checked)}
+                  className="h-4 w-4 accent-accent"
+                />
+                <span
+                  className="h-3.5 w-3.5 shrink-0 rounded-full border border-black/15"
+                  style={{ backgroundColor: selectedStone.colorHex }}
+                />
+                <span>この石の色も設定する</span>
+              </label>
+              {includeStoneColor && (
+                <div className="flex flex-wrap items-center gap-1.5 pl-6">
+                  {(
+                    [
+                      { group: "main", index: 0, label: "メイン1" },
+                      { group: "main", index: 1, label: "メイン2" },
+                      { group: "sub", index: 0, label: "サブ1" },
+                      { group: "sub", index: 1, label: "サブ2" },
+                    ] as const
+                  ).map((slot) => {
+                    const isSelected =
+                      stoneColorTarget.group === slot.group &&
+                      stoneColorTarget.index === slot.index;
+                    return (
+                      <button
+                        key={slot.label}
+                        type="button"
+                        onClick={() =>
+                          setStoneColorTarget({
+                            group: slot.group,
+                            index: slot.index,
+                          })
+                        }
+                        className={`rounded-md border px-2 py-1 text-[11px] font-medium transition-colors ${
+                          isSelected
+                            ? "border-accent bg-accent text-accent-foreground"
+                            : "border-border-subtle bg-surface text-foreground-muted hover:text-foreground"
+                        }`}
+                      >
+                        {slot.label}
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
           )}
 
           <div className="flex flex-wrap items-center justify-between gap-2">
@@ -583,6 +625,10 @@ export default function SupportAssistant({
                     mainColor:
                       birthTab === "stone" && includeStoneColor
                         ? selectedStone.colorHex
+                        : undefined,
+                    colorTarget:
+                      birthTab === "stone" && includeStoneColor
+                        ? stoneColorTarget
                         : undefined,
                   });
                 }}

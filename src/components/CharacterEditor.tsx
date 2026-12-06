@@ -154,6 +154,10 @@ export default function CharacterEditor({
     group: "main",
     index: 0,
   });
+  const [activeMotifColor, setActiveMotifColor] = useState<{
+    itemId: string;
+    hex: string;
+  } | null>(null);
   const [pendingNavHref, setPendingNavHref] = useState<string | null>(null);
   const [pendingDeleteField, setPendingDeleteField] =
     useState<CustomField | null>(null);
@@ -186,12 +190,40 @@ export default function CharacterEditor({
 
   const handleRemoveMotifItem = (id: string) => {
     setMotifItems((prev) => prev.filter((item) => item.id !== id));
+    setActiveMotifColor((prev) => (prev?.itemId === id ? null : prev));
+  };
+
+  /** 指定したカラー枠（メイン1〜2・サブ1〜2）へ色を反映する */
+  const applyHexToSlot = (hex: string, target: ColorTarget) => {
+    if (!isValidHexColor(hex)) return;
+    if (target.group === "main") {
+      setMainColors((prev) => {
+        const next = [...prev];
+        if (target.index < next.length) {
+          next[target.index] = hex;
+        } else if (next.length < SETTING_LIMITS.MAIN_COLORS_MAX) {
+          next.push(hex);
+        }
+        return next;
+      });
+    } else {
+      setSubColors((prev) => {
+        const next = [...prev];
+        if (target.index < next.length) {
+          next[target.index] = hex;
+        } else if (next.length < SETTING_LIMITS.SUB_COLORS_MAX) {
+          next.push(hex);
+        }
+        return next;
+      });
+    }
   };
 
   const applySupportResult = (result: SupportResult) => {
     if (result.mainColor && isValidHexColor(result.mainColor)) {
-      setMainColors((prev) =>
-        prev.length > 0 ? [result.mainColor!, ...prev.slice(1)] : [result.mainColor!]
+      applyHexToSlot(
+        result.mainColor,
+        result.colorTarget ?? { group: "main", index: 0 }
       );
     }
     if (result.birthday) {
@@ -887,30 +919,93 @@ export default function CharacterEditor({
         />
 
         {motifItems.length > 0 && (
-          <div className="mt-2.5 flex flex-wrap gap-1.5">
-            {motifItems.map((item) => (
-              <span
-                key={item.id}
-                className="inline-flex items-center gap-1.5 rounded-full border border-border-subtle bg-background/60 px-2.5 py-1 text-xs font-medium text-foreground"
-              >
-                {item.colorHexes?.slice(0, 3).map((hex, idx) => (
-                  <span
-                    key={`${item.id}-c-${idx}`}
-                    className="h-3 w-3 shrink-0 rounded-full border border-black/15"
-                    style={{ backgroundColor: hex }}
-                  />
+          <div className="mt-2.5 space-y-2">
+            <div className="flex flex-wrap gap-1.5">
+              {motifItems.map((item) => (
+                <span
+                  key={item.id}
+                  className="inline-flex items-center gap-1.5 rounded-full border border-border-subtle bg-background/60 px-2.5 py-1 text-xs font-medium text-foreground"
+                >
+                  {item.colorHexes?.slice(0, 3).map((hex, idx) => {
+                    const isActive =
+                      activeMotifColor?.itemId === item.id &&
+                      activeMotifColor?.hex === hex;
+                    return (
+                      <button
+                        key={`${item.id}-c-${idx}`}
+                        type="button"
+                        onClick={() =>
+                          setActiveMotifColor((prev) =>
+                            prev?.itemId === item.id && prev?.hex === hex
+                              ? null
+                              : { itemId: item.id, hex }
+                          )
+                        }
+                        title="この色をメイン・サブカラーに設定"
+                        aria-label={`${item.name}の色（${hex}）を設定する`}
+                        className={`h-3.5 w-3.5 shrink-0 rounded-full border transition-transform hover:scale-110 ${
+                          isActive
+                            ? "border-accent ring-2 ring-accent/30"
+                            : "border-black/15"
+                        }`}
+                        style={{ backgroundColor: hex }}
+                      />
+                    );
+                  })}
+                  <span>{item.name}</span>
+                  <button
+                    type="button"
+                    onClick={() => handleRemoveMotifItem(item.id)}
+                    aria-label={`${item.name}を削除`}
+                    className="ml-0.5 text-[11px] text-foreground-muted hover:text-danger"
+                  >
+                    ✕
+                  </button>
+                </span>
+              ))}
+            </div>
+            {activeMotifColor && (
+              <div className="flex flex-wrap items-center gap-1.5 rounded-lg border border-border-subtle bg-surface-muted/40 px-2.5 py-2 text-xs">
+                <span
+                  className="h-3.5 w-3.5 shrink-0 rounded-full border border-black/15"
+                  style={{ backgroundColor: activeMotifColor.hex }}
+                />
+                <span className="text-[11px] text-foreground-muted">
+                  設定先：
+                </span>
+                {(
+                  [
+                    { group: "main", index: 0, label: "メイン1" },
+                    { group: "main", index: 1, label: "メイン2" },
+                    { group: "sub", index: 0, label: "サブ1" },
+                    { group: "sub", index: 1, label: "サブ2" },
+                  ] as const
+                ).map((slot) => (
+                  <button
+                    key={slot.label}
+                    type="button"
+                    onClick={() => {
+                      applyHexToSlot(activeMotifColor.hex, {
+                        group: slot.group,
+                        index: slot.index,
+                      });
+                      setActiveMotifColor(null);
+                    }}
+                    className="rounded-md border border-border-subtle bg-surface px-2 py-0.5 text-[11px] font-medium text-foreground transition-colors hover:border-accent hover:text-accent"
+                  >
+                    {slot.label}
+                  </button>
                 ))}
-                <span>{item.name}</span>
                 <button
                   type="button"
-                  onClick={() => handleRemoveMotifItem(item.id)}
-                  aria-label={`${item.name}を削除`}
-                  className="ml-0.5 text-[11px] text-foreground-muted hover:text-danger"
+                  onClick={() => setActiveMotifColor(null)}
+                  aria-label="閉じる"
+                  className="ml-auto text-[11px] text-foreground-muted hover:text-foreground"
                 >
                   ✕
                 </button>
-              </span>
-            ))}
+              </div>
+            )}
           </div>
         )}
       </div>

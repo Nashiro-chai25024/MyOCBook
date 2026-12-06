@@ -121,9 +121,29 @@ export default function WorldEditor({
 
   const applySupportResult = (result: SupportResult) => {
     if (result.mainColor && isValidHexColor(result.mainColor)) {
-      setMainColors((prev) =>
-        prev.length > 0 ? [result.mainColor!, ...prev.slice(1)] : [result.mainColor!]
-      );
+      const target = result.colorTarget ?? { group: "main", index: 0 };
+      const hex = result.mainColor;
+      if (target.group === "main") {
+        setMainColors((prev) => {
+          const next = [...prev];
+          if (target.index < next.length) {
+            next[target.index] = hex;
+          } else if (next.length < SETTING_LIMITS.MAIN_COLORS_MAX) {
+            next.push(hex);
+          }
+          return next;
+        });
+      } else {
+        setSubColors((prev) => {
+          const next = [...prev];
+          if (target.index < next.length) {
+            next[target.index] = hex;
+          } else if (next.length < SETTING_LIMITS.SUB_COLORS_MAX) {
+            next.push(hex);
+          }
+          return next;
+        });
+      }
     }
     if (result.motif) {
       setCustomFields((prev) =>
