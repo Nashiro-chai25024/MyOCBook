@@ -29,6 +29,21 @@ describe("DICTIONARY_CONFIG", () => {
     }
   });
 
+  it("目標収録数を満たしている（花200種以上・色400色以上・石50種以上・アイデア50件以上）", () => {
+    expect(DICTIONARY_CONFIG.flower.rows.length).toBeGreaterThanOrEqual(200);
+    expect(DICTIONARY_CONFIG.color.rows.length).toBeGreaterThanOrEqual(400);
+    expect(DICTIONARY_CONFIG.stone.rows.length).toBeGreaterThanOrEqual(50);
+    expect(DICTIONARY_CONFIG.idea.rows.length).toBeGreaterThanOrEqual(50);
+  });
+
+  it("花・石・色の名前（col1）に重複がない", () => {
+    for (const key of ["flower", "stone", "color"] as const) {
+      const names = DICTIONARY_CONFIG[key].rows.map((row) => row.col1);
+      const uniqueNames = new Set(names);
+      expect(uniqueNames.size).toBe(names.length);
+    }
+  });
+
   it("設定されている colorHex / colorHexes はすべて有効な #RRGGBB 形式である", () => {
     for (const key of categories) {
       for (const row of DICTIONARY_CONFIG[key].rows) {
