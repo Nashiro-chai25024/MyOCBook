@@ -62,13 +62,14 @@ export default function DeleteManagePage() {
     <div className="min-h-screen bg-background text-foreground">
       <AppHeader title="データの削除" backHref="/" backLabel="ホーム" />
 
-      <main className="mx-auto max-w-4xl space-y-5 px-4 py-6 sm:px-6">
-        <p className="text-xs text-foreground-muted">
+      <main className="mx-auto max-w-4xl space-y-4 px-0 py-4 sm:space-y-5 sm:px-6 sm:py-6">
+        <p className="px-4 text-xs text-foreground-muted sm:px-0">
           削除したい対象を選択してください。誤操作を防ぐため、削除前に確認画面が表示されます。
         </p>
 
         {/* タブ切替 */}
-        <div className="inline-flex rounded-xl border border-border-subtle bg-surface p-1">
+        <div className="px-4 sm:px-0">
+          <div className="inline-flex rounded-xl border border-border-subtle bg-surface p-1">
           <button
             type="button"
             onClick={() => setTab("character")}
@@ -91,10 +92,11 @@ export default function DeleteManagePage() {
           >
             世界（{isLoaded ? worlds.length : 0}）
           </button>
+          </div>
         </div>
 
         {/* 一覧 */}
-        <section className="overflow-hidden rounded-xl border border-border-subtle bg-surface">
+        <section className="overflow-hidden rounded-none border-x-0 border-y border-border-subtle bg-surface sm:rounded-xl sm:border">
           {!isLoaded ? (
             <p className="px-4 py-6 text-xs text-foreground-muted sm:px-6">
               読み込み中...

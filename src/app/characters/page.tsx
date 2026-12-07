@@ -68,11 +68,11 @@ export default function CharactersPage() {
     <div className="min-h-screen bg-background text-foreground">
       <AppHeader title="キャラ一覧" backHref="/" backLabel="ホーム" />
 
-      <main className="mx-auto max-w-4xl px-4 py-6 pb-24 sm:px-6">
+      <main className="mx-auto max-w-4xl px-0 py-4 pb-24 sm:px-6 sm:py-6">
         {!isLoaded ? (
-          <p className="text-sm text-foreground-muted">読み込み中...</p>
+          <p className="px-4 text-sm text-foreground-muted sm:px-0">読み込み中...</p>
         ) : characters.length === 0 && worlds.length === 0 ? (
-          <div className="rounded-xl border border-border-subtle bg-surface p-8 text-center">
+          <div className="rounded-none border-x-0 border-y border-border-subtle bg-surface p-8 text-center sm:rounded-xl sm:border">
             <p className="mb-4 text-sm text-foreground-muted">
               キャラクターがまだ登録されていません
             </p>
@@ -84,7 +84,7 @@ export default function CharactersPage() {
             </Link>
           </div>
         ) : (
-          <div className="overflow-hidden rounded-xl border border-border-subtle bg-surface">
+          <div className="overflow-hidden rounded-none border-x-0 border-y border-border-subtle bg-surface sm:rounded-xl sm:border">
             {groups.map((group) => (
               <div key={group.worldId ?? "unassigned"}>
                 {/* 世界名（グレー見出し帯） */}

@@ -494,7 +494,7 @@ export default function WorldEditor({
         <form
           onSubmit={handleSubmit}
           autoComplete="off"
-          className={`rounded-xl border border-border-subtle bg-surface shadow-sm ${
+          className={`rounded-none border-x-0 border-y border-border-subtle bg-surface shadow-sm sm:rounded-xl sm:border ${
             dictOpen ? "min-h-0 flex-1 overflow-y-auto lg:w-1/2" : "w-full"
           }`}
         >

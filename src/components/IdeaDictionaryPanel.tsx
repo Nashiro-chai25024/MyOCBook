@@ -475,7 +475,7 @@ export default function IdeaDictionaryPanel({
                           )}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="inline-flex items-center gap-1 rounded-lg border border-border-subtle bg-surface-muted/60 px-2.5 py-1.5 text-xs font-medium text-foreground transition hover:bg-surface-muted"
+                          className="inline-flex items-center gap-0.5 px-1.5 py-1 text-xs font-medium text-link hover:underline"
                         >
                           <span>{lang.label}</span>
                           <span aria-hidden="true">↗</span>

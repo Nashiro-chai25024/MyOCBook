@@ -57,6 +57,19 @@
   - Lint: `npm run lint`（同 `npm --prefix MyOCBook run lint`）
   - テスト（Vitest導入後）: `npm test`
 
+## 5. デザインシステム（デザインの骨格ルール）
+- **カラートークン（`src/app/globals.css`）**:
+  - 無彩色トークン（`--background` / `--surface` / `--surface-muted` / `--border-subtle` / `--foreground` / `--foreground-muted` / `--accent` / `--danger`）に加え、外部リンク用に `--link`（`text-link`）を用いる。
+- **ボタンと外部リンクの使い分け**:
+  - アプリ内操作（保存・追加・削除・設定など）はボタンとして表現する。
+  - 外部サイトへ遷移するリンク（Google検索・Google翻訳など）はすべて `text-link` の青文字＋`↗`（ホバー下線）のテキストリンクに統一し、枠線ボタンにしない。
+- **スマホ・PCのレイアウト骨格**:
+  - スマホ幅（`sm` 未満）では外側の左右余白・外枠カードの角丸と左右ボーダーを外し（`px-0` / `rounded-none border-x-0`）、画面端まで広くフラットに表示する。
+  - PC幅（`sm` 以上）では `max-w-*` の中で余白（`sm:px-6`）と角丸カード（`sm:rounded-xl sm:border`）で整理する。
+- **辞書の表示ルール**:
+  - 全カテゴリ3列構成（花の4列目「写真」列は置かず、花の名前欄に青い `写真 ↗` リンクを添える）。
+  - 狭い画面（スマホおよび2分割パネル）の表示形式は `userSettings.mobileDictionaryLayout`（初期値: `"card"` の2段カード、設定画面で `"table"` の3列テーブルへ切替可能）に従う。
+
 
 <!-- BEGIN:nextjs-agent-rules -->
 

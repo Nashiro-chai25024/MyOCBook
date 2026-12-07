@@ -22,6 +22,11 @@ import {
   loadCharacters,
   subscribeData,
 } from "@/lib/storage";
+import {
+  getServerUserSettingsSnapshot,
+  loadUserSettings,
+  subscribeUserSettings,
+} from "@/lib/userSettings";
 import type { CharacterCard } from "@/types/setting";
 
 interface DictionaryPanelProps {
@@ -97,6 +102,12 @@ export default function DictionaryPanel({
     loadCharacters,
     getServerCharactersSnapshot
   );
+  const userSettings = useSyncExternalStore(
+    subscribeUserSettings,
+    loadUserSettings,
+    getServerUserSettingsSnapshot
+  );
+  const useCardOnNarrow = userSettings.mobileDictionaryLayout === "card";
   const [query, setQuery] = useState<string>("");
   const [selectedGroup, setSelectedGroup] = useState<string>("all");
   const [searchMonth, setSearchMonth] = useState<string>("");
@@ -205,7 +216,11 @@ export default function DictionaryPanel({
       )}
 
       {/* 🔍 検索バー ＋ 外部検索リンク */}
-      <div className="flex flex-wrap items-center justify-between gap-2.5">
+      <div
+        className={`flex flex-wrap items-center justify-between gap-2.5 ${
+          compact ? "" : "px-3 sm:px-0"
+        }`}
+      >
         <div className="flex w-full items-center gap-2 rounded-full border border-border-subtle bg-surface px-3.5 py-1.5 shadow-xs sm:max-w-xs">
           <svg
             xmlns="http://www.w3.org/2000/svg"
@@ -240,7 +255,7 @@ export default function DictionaryPanel({
               )}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center gap-1 rounded-lg border border-border-subtle bg-surface px-2.5 py-1 text-xs font-medium text-foreground transition hover:bg-surface-muted"
+              className="inline-flex items-center gap-0.5 text-xs font-medium text-link hover:underline"
             >
               <span>「{query.trim()}」を外部検索</span>
               <span aria-hidden="true">↗</span>
@@ -254,7 +269,11 @@ export default function DictionaryPanel({
 
       {/* グループ絞り込みタグ（星・色など） */}
       {filters.length > 0 && (
-        <div className="flex flex-wrap gap-1.5">
+        <div
+          className={`flex flex-wrap gap-1.5 ${
+            compact ? "" : "px-3 sm:px-0"
+          }`}
+        >
           <button
             type="button"
             onClick={() => setSelectedGroup("all")}
@@ -285,7 +304,11 @@ export default function DictionaryPanel({
 
       {/* 花カテゴリ用：日付からの誕生花・花個紋 外部検索バー */}
       {category === "flower" && (
-        <div className="flex flex-wrap items-center justify-between gap-2.5 rounded-xl border border-border-subtle bg-surface px-3.5 py-2.5 text-xs">
+        <div
+          className={`flex flex-wrap items-center justify-between gap-2.5 border-y border-border-subtle bg-surface px-3.5 py-2.5 text-xs sm:rounded-xl sm:border ${
+            compact ? "rounded-lg border" : ""
+          }`}
+        >
           <div className="flex flex-wrap items-center gap-1.5">
             <span className="font-semibold text-foreground-muted">
               日付から外部で調べる：
@@ -312,12 +335,12 @@ export default function DictionaryPanel({
             <span className="text-foreground-muted">日</span>
           </div>
 
-          <div className="flex flex-wrap items-center gap-1.5">
+          <div className="flex flex-wrap items-center gap-3">
             <a
               href={buildBirthFlowerSearchUrl(searchMonth, searchDay)}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center gap-1 rounded-lg border border-border-subtle bg-surface-muted/60 px-2.5 py-1 font-medium text-foreground transition hover:bg-surface-muted"
+              className="inline-flex items-center gap-0.5 font-medium text-link hover:underline"
             >
               <span>誕生花を検索</span>
               <span aria-hidden="true">↗</span>
@@ -326,7 +349,7 @@ export default function DictionaryPanel({
               href={buildHanakomonSearchUrl(searchMonth, searchDay)}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center gap-1 rounded-lg border border-border-subtle bg-surface-muted/60 px-2.5 py-1 font-medium text-foreground transition hover:bg-surface-muted"
+              className="inline-flex items-center gap-0.5 font-medium text-link hover:underline"
             >
               <span>花個紋を検索</span>
               <span aria-hidden="true">↗</span>
@@ -335,48 +358,182 @@ export default function DictionaryPanel({
         </div>
       )}
 
-      {/* 広い表エリア */}
-      <div className="overflow-x-auto rounded-xl border border-border-subtle bg-surface">
-        <table className="w-full border-collapse text-left text-xs sm:text-sm">
+      {/* 辞書リスト / テーブルエリア */}
+      <div
+        className={`overflow-x-auto border-y border-border-subtle bg-surface sm:rounded-xl sm:border ${
+          compact ? "rounded-lg border" : ""
+        }`}
+      >
+        {useCardOnNarrow && (
+          <div
+            className={`divide-y divide-border-subtle ${
+              compact ? "" : "sm:hidden"
+            }`}
+          >
+            {filteredRows.length === 0 ? (
+              <p className="px-4 py-8 text-center text-xs text-foreground-muted">
+                該当する項目がありません
+              </p>
+            ) : (
+              filteredRows.map((row, index) => {
+                const usingChars = findUsingCharacters(
+                  category,
+                  row,
+                  characters
+                );
+                const showColorInFirstCol =
+                  category === "color" || category === "stone";
+                const flowerColors =
+                  row.colorHexes ?? (row.colorHex ? [row.colorHex] : []);
+                return (
+                  <div
+                    key={`${row.col1}-card-${index}`}
+                    onClick={
+                      hasInteractiveAction
+                        ? () => handleRowAction(row)
+                        : undefined
+                    }
+                    className={`space-y-1.5 px-3.5 py-3 text-xs ${
+                      hasInteractiveAction
+                        ? "cursor-pointer transition hover:bg-surface-muted/70"
+                        : ""
+                    }`}
+                  >
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="flex flex-wrap items-center gap-x-2 gap-y-1 font-medium text-foreground">
+                        {showColorInFirstCol && row.colorHex && (
+                          category === "stone" && onSelectColor ? (
+                            <button
+                              type="button"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                onSelectColor(row.colorHex!, row.col1);
+                              }}
+                              title="この色をカラーに設定"
+                              aria-label={`${row.col1}の色を設定`}
+                              className="h-4 w-4 shrink-0 rounded-full border border-black/20 transition hover:scale-110"
+                              style={{ backgroundColor: row.colorHex }}
+                            />
+                          ) : (
+                            <span
+                              className="h-3.5 w-3.5 shrink-0 rounded-full border border-black/15"
+                              style={{ backgroundColor: row.colorHex }}
+                            />
+                          )
+                        )}
+                        <span className="text-sm font-semibold">{row.col1}</span>
+                        {category === "flower" && (
+                          <a
+                            href={buildFlowerPhotoSearchUrl(row.col1)}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            onClick={(e) => e.stopPropagation()}
+                            className="inline-flex items-center gap-0.5 text-[11px] font-medium text-link hover:underline"
+                          >
+                            <span>写真</span>
+                            <span aria-hidden="true">↗</span>
+                          </a>
+                        )}
+                        {hasInteractiveAction && (
+                          <span className="shrink-0 rounded border border-border-subtle bg-surface-muted/80 px-1.5 py-0.5 text-[10px] font-semibold text-foreground-muted">
+                            {category === "color" ? "選択" : "＋追加"}
+                          </span>
+                        )}
+                      </div>
+
+                      <div className="flex shrink-0 items-center gap-1.5 text-foreground-muted">
+                        {category === "flower" &&
+                          flowerColors.map((hex, cIdx) =>
+                            onSelectColor ? (
+                              <button
+                                key={`card-fc-${cIdx}`}
+                                type="button"
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  onSelectColor(hex, row.col1);
+                                }}
+                                title="この色をカラーに設定"
+                                aria-label={`${row.col1}の色を設定`}
+                                className="h-4 w-4 shrink-0 rounded-full border border-black/20 transition hover:scale-110"
+                                style={{ backgroundColor: hex }}
+                              />
+                            ) : (
+                              <span
+                                key={`card-fc-${cIdx}`}
+                                className="h-3.5 w-3.5 shrink-0 rounded-full border border-black/15"
+                                style={{ backgroundColor: hex }}
+                              />
+                            )
+                          )}
+                        <span className="font-mono text-[11px]">{row.col2}</span>
+                      </div>
+                    </div>
+
+                    <p className="leading-relaxed text-foreground">
+                      {row.col3}
+                    </p>
+
+                    {usingChars.length > 0 && (
+                      <div className="flex flex-wrap gap-1 pt-0.5">
+                        {usingChars.map((char) => (
+                          <span
+                            key={char.id}
+                            className="inline-flex items-center gap-1 rounded-full border border-border-subtle bg-surface-muted/70 px-2 py-0.5 text-[10px] font-normal text-foreground-muted"
+                          >
+                            <span
+                              className="h-2 w-2 rounded-full border border-black/15"
+                              style={{
+                                backgroundColor:
+                                  char.mainColors[0] ?? "#888888",
+                              }}
+                            />
+                            <span>{char.name}</span>
+                          </span>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                );
+              })
+            )}
+          </div>
+        )}
+
+        <table
+          className={`w-full border-collapse text-left text-xs sm:text-sm ${
+            useCardOnNarrow ? (compact ? "hidden" : "hidden sm:table") : ""
+          }`}
+        >
           <thead>
             <tr className="border-b border-border-subtle bg-surface-muted font-bold text-foreground">
               <th
-                className={`border-r border-border-subtle ${
-                  compact ? "px-2.5 py-2" : "w-1/3 px-3 py-3 sm:px-5"
+                className={`border-r border-border-subtle whitespace-nowrap ${
+                  compact ? "px-2.5 py-2" : "px-3 py-3 sm:px-5"
                 }`}
               >
                 {config.headers[0]}
               </th>
               <th
-                className={`border-r border-border-subtle ${
-                  compact ? "px-2.5 py-2" : "w-1/4 px-3 py-3 sm:px-5"
+                className={`border-r border-border-subtle whitespace-nowrap ${
+                  compact ? "px-2.5 py-2" : "px-3 py-3 sm:px-5"
                 }`}
               >
                 {config.headers[1]}
               </th>
               <th
-                className={`${
-                  category === "flower" ? "border-r border-border-subtle " : ""
-                }${compact ? "px-2.5 py-2" : "px-3 py-3 sm:px-5"}`}
+                className={`whitespace-nowrap ${
+                  compact ? "px-2.5 py-2" : "px-3 py-3 sm:px-5"
+                }`}
               >
                 {config.headers[2]}
               </th>
-              {category === "flower" && (
-                <th
-                  className={`whitespace-nowrap ${
-                    compact ? "px-2.5 py-2" : "px-3 py-3 sm:px-5"
-                  }`}
-                >
-                  写真
-                </th>
-              )}
             </tr>
           </thead>
           <tbody>
             {filteredRows.length === 0 ? (
               <tr>
                 <td
-                  colSpan={category === "flower" ? 4 : 3}
+                  colSpan={3}
                   className="px-4 py-8 text-center text-xs text-foreground-muted"
                 >
                   該当する項目がありません
@@ -412,8 +569,8 @@ export default function DictionaryPanel({
                         compact ? "px-2.5 py-2" : "px-3 py-3 sm:px-5"
                       }`}
                     >
-                      <div className="flex items-center justify-between gap-2">
-                        <div className="flex items-center gap-2">
+                      <div className="flex flex-wrap items-center justify-between gap-1.5">
+                        <div className="flex flex-wrap items-center gap-2">
                           {showColorInFirstCol && row.colorHex && (
                             category === "stone" && onSelectColor ? (
                               <button
@@ -435,6 +592,18 @@ export default function DictionaryPanel({
                             )
                           )}
                           <span>{row.col1}</span>
+                          {category === "flower" && (
+                            <a
+                              href={buildFlowerPhotoSearchUrl(row.col1)}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              onClick={(e) => e.stopPropagation()}
+                              className="inline-flex items-center gap-0.5 text-[11px] font-medium text-link hover:underline"
+                            >
+                              <span>写真</span>
+                              <span aria-hidden="true">↗</span>
+                            </a>
+                          )}
                         </div>
                         {hasInteractiveAction && (
                           <span className="shrink-0 rounded border border-border-subtle bg-surface-muted/80 px-1.5 py-0.5 text-[10px] font-semibold text-foreground-muted">
@@ -496,31 +665,11 @@ export default function DictionaryPanel({
                     </td>
                     <td
                       className={`text-foreground ${
-                        category === "flower"
-                          ? "border-r border-border-subtle "
-                          : ""
-                      }${compact ? "px-2.5 py-2" : "px-3 py-3 sm:px-5"}`}
+                        compact ? "px-2.5 py-2" : "px-3 py-3 sm:px-5"
+                      }`}
                     >
                       {row.col3}
                     </td>
-                    {category === "flower" && (
-                      <td
-                        className={`whitespace-nowrap ${
-                          compact ? "px-2.5 py-2" : "px-3 py-3 sm:px-5"
-                        }`}
-                      >
-                        <a
-                          href={buildFlowerPhotoSearchUrl(row.col1)}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          onClick={(e) => e.stopPropagation()}
-                          className="inline-flex items-center gap-1 rounded-md border border-border-subtle bg-surface-muted/60 px-2 py-1 text-[11px] font-medium text-foreground transition hover:bg-surface-muted"
-                        >
-                          <span>写真を調べる</span>
-                          <span aria-hidden="true">↗</span>
-                        </a>
-                      </td>
-                    )}
                   </tr>
                 );
               })

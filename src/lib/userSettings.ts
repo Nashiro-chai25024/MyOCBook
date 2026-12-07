@@ -4,11 +4,13 @@
 
 export type PcDictionarySide = "left" | "right";
 export type MobileDictionarySide = "top" | "bottom";
+export type MobileDictionaryLayout = "card" | "table";
 export type ThemeMode = "system" | "light" | "dark";
 
 export interface UserSettings {
   pcDictionarySide: PcDictionarySide;
   mobileDictionarySide: MobileDictionarySide;
+  mobileDictionaryLayout: MobileDictionaryLayout;
   theme: ThemeMode;
   showColorName: boolean;
 }
@@ -19,6 +21,7 @@ const SETTINGS_EVENT = "myocbook-user-settings-changed";
 const DEFAULT_SETTINGS: UserSettings = {
   pcDictionarySide: "right",
   mobileDictionarySide: "bottom",
+  mobileDictionaryLayout: "card",
   theme: "system",
   showColorName: true,
 };
@@ -42,6 +45,8 @@ export function loadUserSettings(): UserSettings {
       pcDictionarySide: parsed.pcDictionarySide === "left" ? "left" : "right",
       mobileDictionarySide:
         parsed.mobileDictionarySide === "top" ? "top" : "bottom",
+      mobileDictionaryLayout:
+        parsed.mobileDictionaryLayout === "table" ? "table" : "card",
       theme:
         parsed.theme === "light" || parsed.theme === "dark"
           ? parsed.theme

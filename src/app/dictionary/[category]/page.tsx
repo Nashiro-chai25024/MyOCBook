@@ -51,7 +51,7 @@ export default function DictionaryCategoryPage() {
         backLabel="辞書一覧"
       />
 
-      <main className="mx-auto max-w-6xl px-4 py-5 sm:px-6">
+      <main className="mx-auto max-w-6xl px-0 py-4 sm:px-6 sm:py-5">
         <DictionaryPanel category={categoryKey} />
       </main>
     </div>

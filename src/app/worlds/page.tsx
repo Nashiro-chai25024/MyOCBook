@@ -39,8 +39,8 @@ export default function WorldsPage() {
     <div className="min-h-screen bg-background text-foreground">
       <AppHeader title="世界一覧" backHref="/" backLabel="ホーム" />
 
-      <main className="mx-auto max-w-4xl px-4 py-6 pb-24 sm:px-6">
-        <section className="overflow-hidden rounded-xl border border-border-subtle bg-surface">
+      <main className="mx-auto max-w-4xl px-0 py-4 pb-24 sm:px-6 sm:py-6">
+        <section className="overflow-hidden rounded-none border-x-0 border-y border-border-subtle bg-surface sm:rounded-xl sm:border">
           <div className="border-b border-border-subtle bg-surface-muted px-4 py-2.5 text-xs font-bold text-foreground sm:px-6">
             登録済みの世界
           </div>

@@ -11,6 +11,7 @@ import {
   loadUserSettings,
   subscribeUserSettings,
   updateUserSettings,
+  type MobileDictionaryLayout,
   type MobileDictionarySide,
   type PcDictionarySide,
   type ThemeMode,
@@ -35,13 +36,17 @@ export default function SettingsPage() {
     updateUserSettings({ theme });
   };
 
+  const handleMobileLayoutChange = (layout: MobileDictionaryLayout) => {
+    updateUserSettings({ mobileDictionaryLayout: layout });
+  };
+
   return (
     <div className="min-h-screen bg-background text-foreground">
       <AppHeader title="設定" backHref="/" backLabel="ホーム" />
 
-      <main className="mx-auto max-w-3xl space-y-6 px-4 py-6 sm:px-6">
+      <main className="mx-auto max-w-3xl space-y-4 px-0 py-4 sm:space-y-6 sm:px-6 sm:py-6">
         {/* 外観テーマ設定 */}
-        <section className="rounded-xl border border-border-subtle bg-surface p-5 shadow-xs">
+        <section className="rounded-none border-x-0 border-y border-border-subtle bg-surface p-4 shadow-xs sm:rounded-xl sm:border sm:p-5">
           <h2 className="mb-1 text-sm font-bold text-foreground">
             外観テーマ
           </h2>
@@ -73,7 +78,7 @@ export default function SettingsPage() {
         </section>
 
         {/* 色名の表示設定 */}
-        <section className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border-subtle bg-surface p-5 shadow-xs">
+        <section className="flex flex-wrap items-center justify-between gap-3 rounded-none border-x-0 border-y border-border-subtle bg-surface p-4 shadow-xs sm:rounded-xl sm:border sm:p-5">
           <div>
             <h2 className="mb-1 text-sm font-bold text-foreground">
               選択した色の名前表示
@@ -105,7 +110,7 @@ export default function SettingsPage() {
           </div>
         </section>
 
-        <section className="rounded-xl border border-border-subtle bg-surface p-5 shadow-xs">
+        <section className="rounded-none border-x-0 border-y border-border-subtle bg-surface p-4 shadow-xs sm:rounded-xl sm:border sm:p-5">
           <h2 className="mb-1 text-sm font-bold text-foreground">
             編集中の辞書表示位置（2分割）
           </h2>
@@ -179,6 +184,38 @@ export default function SettingsPage() {
                 ))}
               </div>
             </div>
+          </div>
+        </section>
+        {/* 狭い画面での辞書表示形式 */}
+        <section className="flex flex-wrap items-center justify-between gap-3 rounded-none border-x-0 border-y border-border-subtle bg-surface p-4 shadow-xs sm:rounded-xl sm:border sm:p-5">
+          <div>
+            <h2 className="mb-1 text-sm font-bold text-foreground">
+              狭い画面での辞書表示
+            </h2>
+            <p className="text-xs text-foreground-muted">
+              スマホや2分割パネルで辞書を開くときの表示形式を選びます。
+            </p>
+          </div>
+          <div className="inline-flex rounded-xl border border-border-subtle bg-surface-muted/70 p-1">
+            {(
+              [
+                { value: "card", label: "カード" },
+                { value: "table", label: "テーブル" },
+              ] as const
+            ).map((option) => (
+              <button
+                key={option.value}
+                type="button"
+                onClick={() => handleMobileLayoutChange(option.value)}
+                className={`rounded-lg px-4 py-1.5 text-xs font-semibold transition ${
+                  settings.mobileDictionaryLayout === option.value
+                    ? "bg-accent text-accent-foreground shadow-xs"
+                    : "text-foreground-muted hover:text-foreground"
+                }`}
+              >
+                {option.label}
+              </button>
+            ))}
           </div>
         </section>
       </main>
