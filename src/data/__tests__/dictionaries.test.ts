@@ -1,0 +1,46 @@
+/**
+ * dictionaries.ts の内蔵辞書データ整合性チェック。
+ */
+import { describe, expect, it } from "vitest";
+import { DICTIONARY_CONFIG, type CategoryKey } from "@/data/dictionaries";
+import { isValidHexColor } from "@/lib/storage";
+
+describe("DICTIONARY_CONFIG", () => {
+  const categories = Object.keys(DICTIONARY_CONFIG) as CategoryKey[];
+
+  it("全カテゴリに1件以上のデータがあり、必須列が空でない", () => {
+    expect(categories).toEqual([
+      "flower",
+      "stone",
+      "constellation",
+      "color",
+      "idea",
+    ]);
+
+    for (const key of categories) {
+      const config = DICTIONARY_CONFIG[key];
+      expect(config.rows.length).toBeGreaterThan(0);
+
+      for (const row of config.rows) {
+        expect(row.col1.trim().length).toBeGreaterThan(0);
+        expect(row.col2.trim().length).toBeGreaterThan(0);
+        expect(row.col3.trim().length).toBeGreaterThan(0);
+      }
+    }
+  });
+
+  it("設定されている colorHex / colorHexes はすべて有効な #RRGGBB 形式である", () => {
+    for (const key of categories) {
+      for (const row of DICTIONARY_CONFIG[key].rows) {
+        if (row.colorHex !== undefined) {
+          expect(isValidHexColor(row.colorHex)).toBe(true);
+        }
+        if (row.colorHexes !== undefined) {
+          for (const hex of row.colorHexes) {
+            expect(isValidHexColor(hex)).toBe(true);
+          }
+        }
+      }
+    }
+  });
+});
