@@ -4,6 +4,7 @@
 import { describe, expect, it } from "vitest";
 import {
   buildBirthFlowerSearchUrl,
+  buildConstellationDetailSearchUrl,
   buildFlowerPhotoSearchUrl,
   buildGoogleTranslateUrl,
   buildHanakomonSearchUrl,
@@ -38,6 +39,15 @@ describe("externalSearch", () => {
   it("花の写真検索URLでは括弧書きの色補足を除いて検索クエリを作る", () => {
     expect(buildFlowerPhotoSearchUrl("バラ（赤）")).toBe(
       `https://www.google.com/search?tbm=isch&q=${encodeURIComponent("バラ 花")}`
+    );
+  });
+
+  it("星の詳細検索URLでは括弧書きを除き、星座以外は「星」を補って検索クエリを作る", () => {
+    expect(buildConstellationDetailSearchUrl("おひつじ座（※12星座）")).toBe(
+      `https://www.google.com/search?q=${encodeURIComponent("おひつじ座")}`
+    );
+    expect(buildConstellationDetailSearchUrl("シリウス")).toBe(
+      `https://www.google.com/search?q=${encodeURIComponent("シリウス 星")}`
     );
   });
 

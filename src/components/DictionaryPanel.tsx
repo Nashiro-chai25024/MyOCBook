@@ -13,6 +13,7 @@ import {
 } from "@/data/dictionaries";
 import {
   buildBirthFlowerSearchUrl,
+  buildConstellationDetailSearchUrl,
   buildFlowerPhotoSearchUrl,
   buildHanakomonSearchUrl,
   buildKeywordSearchUrl,
@@ -469,9 +470,23 @@ export default function DictionaryPanel({
                       </div>
                     </div>
 
-                    <p className="leading-relaxed text-foreground">
-                      {row.col3}
-                    </p>
+                    <div className="flex items-end justify-between gap-2">
+                      <p className="min-w-0 flex-1 leading-relaxed text-foreground">
+                        {row.col3}
+                      </p>
+                      {category === "constellation" && (
+                        <a
+                          href={buildConstellationDetailSearchUrl(row.col1)}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          onClick={(e) => e.stopPropagation()}
+                          className="inline-flex shrink-0 items-center gap-0.5 text-[11px] font-medium text-link hover:underline"
+                        >
+                          <span>詳細</span>
+                          <span aria-hidden="true">↗</span>
+                        </a>
+                      )}
+                    </div>
 
                     {usingChars.length > 0 && (
                       <div className="flex flex-wrap gap-1 pt-0.5">
@@ -668,7 +683,23 @@ export default function DictionaryPanel({
                         compact ? "px-2.5 py-2" : "px-3 py-3 sm:px-5"
                       }`}
                     >
-                      {row.col3}
+                      {category === "constellation" ? (
+                        <div className="flex items-end justify-between gap-2">
+                          <span className="min-w-0 flex-1">{row.col3}</span>
+                          <a
+                            href={buildConstellationDetailSearchUrl(row.col1)}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            onClick={(e) => e.stopPropagation()}
+                            className="inline-flex shrink-0 items-center gap-0.5 text-[11px] font-medium text-link hover:underline"
+                          >
+                            <span>詳細</span>
+                            <span aria-hidden="true">↗</span>
+                          </a>
+                        </div>
+                      ) : (
+                        row.col3
+                      )}
                     </td>
                   </tr>
                 );

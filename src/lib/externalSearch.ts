@@ -42,6 +42,15 @@ export function buildFlowerPhotoSearchUrl(flowerName: string): string {
 }
 
 /**
+ * 星・星座の名前から詳細を調べるGoogle検索URLを生成します。
+ */
+export function buildConstellationDetailSearchUrl(name: string): string {
+  const baseName = name.replace(/（.*?）/g, "").trim() || name.trim();
+  const query = baseName.endsWith("座") ? baseName : `${baseName} 星`;
+  return `https://www.google.com/search?q=${encodeURIComponent(query)}`;
+}
+
+/**
  * 入力した日本語単語を指定言語コードのGoogle翻訳で開くURLを生成します。
  */
 export function buildGoogleTranslateUrl(
