@@ -6,6 +6,7 @@ import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import { NavigationGuardProvider } from "@/components/NavigationGuardContext";
 import PwaRegister from "@/components/PwaRegister";
+import SupabaseAuthSync from "@/components/SupabaseAuthSync";
 import ThemeSync from "@/components/ThemeSync";
 import "./globals.css";
 
@@ -38,6 +39,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       <body className="min-h-full flex flex-col">
         <PwaRegister />
         <ThemeSync />
+        <SupabaseAuthSync />
         <NavigationGuardProvider>{children}</NavigationGuardProvider>
       </body>
     </html>

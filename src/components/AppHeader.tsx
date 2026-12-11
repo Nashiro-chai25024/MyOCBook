@@ -6,8 +6,13 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 import { useNavigationGuard } from "@/components/NavigationGuardContext";
+import {
+  getAuthSnapshot,
+  getServerAuthSnapshot,
+  subscribeAuth,
+} from "@/lib/authState";
 
 interface AppHeaderProps {
   title: string;
@@ -30,6 +35,11 @@ export default function AppHeader({
   const isHomeBack = backHref === "/";
   const [menuOpen, setMenuOpen] = useState<boolean>(false);
   const { requestNavigation } = useNavigationGuard();
+  const auth = useSyncExternalStore(
+    subscribeAuth,
+    getAuthSnapshot,
+    getServerAuthSnapshot
+  );
 
   const handleGuardedNavigate = (
     e: React.MouseEvent<HTMLAnchorElement>,
@@ -159,6 +169,18 @@ export default function AppHeader({
               <p className="mb-2 px-3 text-[11px] font-semibold text-foreground-muted">
                 管理・設定
               </p>
+              <Link
+                href="/login"
+                onClick={(e) => handleGuardedNavigate(e, "/login", true)}
+                className="block rounded-lg px-3 py-2.5 text-sm font-medium text-foreground transition hover:bg-surface-muted"
+              >
+                <span>アカウント・同期</span>
+                <span className="mt-0.5 block truncate text-[11px] font-normal text-foreground-muted">
+                  {auth.userId
+                    ? auth.email ?? "ログイン中"
+                    : "未ログイン（この端末のみ保存）"}
+                </span>
+              </Link>
               <Link
                 href="/settings"
                 onClick={(e) => handleGuardedNavigate(e, "/settings", true)}

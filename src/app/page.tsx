@@ -8,6 +8,11 @@ import Link from "next/link";
 import { useSyncExternalStore } from "react";
 import AppHeader from "@/components/AppHeader";
 import {
+  getAuthSnapshot,
+  getServerAuthSnapshot,
+  subscribeAuth,
+} from "@/lib/authState";
+import {
   getServerCharactersSnapshot,
   getServerWorldsSnapshot,
   loadCharacters,
@@ -41,12 +46,30 @@ export default function HomePage() {
     () => true,
     () => false
   );
+  const auth = useSyncExternalStore(
+    subscribeAuth,
+    getAuthSnapshot,
+    getServerAuthSnapshot
+  );
 
   return (
     <div className="min-h-screen bg-background text-foreground">
       <AppHeader title="ホーム画面" />
 
       <main className="mx-auto max-w-4xl space-y-6 px-4 py-6 sm:px-6">
+        {isLoaded && !auth.isLoading && !auth.userId && (
+          <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-border-subtle bg-surface px-4 py-2.5 text-xs text-foreground-muted">
+            <span>
+              現在この端末のみに保存されています（ブラウザのデータ消去で記録が消えるため、アカウント登録がおすすめです）
+            </span>
+            <Link
+              href="/login"
+              className="shrink-0 font-semibold text-link hover:underline"
+            >
+              アカウント・同期 →
+            </Link>
+          </div>
+        )}
         {/* 世界一覧セクション */}
         <section className="border-b border-border-subtle pb-6">
           <div className="mb-4">
