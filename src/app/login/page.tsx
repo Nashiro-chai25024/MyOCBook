@@ -226,18 +226,20 @@ export default function LoginPage() {
       <AppHeader title="アカウント・同期" backHref="/" backLabel="ホーム" />
 
       <main className="mx-auto max-w-xl space-y-4 px-0 py-4 sm:space-y-6 sm:px-6 sm:py-6">
-        <section className="rounded-none border-x-0 border-y border-border-subtle bg-surface p-4 shadow-xs sm:rounded-xl sm:border sm:p-6">
-          <h2 className="mb-2 text-sm font-bold text-foreground">
-            登録なしでも利用できます
-          </h2>
-          <p className="text-xs leading-relaxed text-foreground-muted">
-            アカウント登録をしないままでも、この端末だけで設定帳を作成・閲覧できます。ただし、
-            <span className="font-semibold text-foreground">
-              ブラウザのデータ（ローカルストレージ）が消去されると記録も消えてしまいます。
-            </span>
-            PC・スマホ間の同期やデータの保護にはアカウント登録がおすすめです。
-          </p>
-        </section>
+        {!auth.userId && !signupSentEmail && (
+          <section className="rounded-none border-x-0 border-y border-border-subtle bg-surface p-4 shadow-xs sm:rounded-xl sm:border sm:p-6">
+            <h2 className="mb-2 text-sm font-bold text-foreground">
+              登録なしでも利用できます
+            </h2>
+            <p className="text-xs leading-relaxed text-foreground-muted">
+              アカウント登録をしないままでも、この端末だけで設定帳を作成・閲覧できます。ただし、
+              <span className="font-semibold text-foreground">
+                ブラウザのデータ（ローカルストレージ）が消去されると記録も消えてしまいます。
+              </span>
+              PC・スマホ間の同期やデータの保護にはアカウント登録がおすすめです。
+            </p>
+          </section>
+        )}
 
         {message && (
           <div className="mx-3 rounded-lg border border-border-subtle bg-surface-muted px-4 py-3 text-xs text-foreground sm:mx-0">
@@ -261,66 +263,58 @@ export default function LoginPage() {
             <p className="text-xs text-foreground-muted">読み込み中...</p>
           </section>
         ) : auth.userId ? (
-          <>
-            <section className="space-y-4 rounded-none border-x-0 border-y border-border-subtle bg-surface p-4 shadow-xs sm:rounded-xl sm:border sm:p-6">
-              <div>
-                <p className="text-xs font-semibold text-foreground-muted">
-                  ログイン中のアカウント
-                </p>
-                <p className="mt-1 text-sm font-bold text-foreground">
-                  {auth.email ?? "登録済みアカウント"}
-                </p>
-                <p className="mt-1 text-xs text-foreground-muted">
-                  世界観・キャラクターのデータはクラウドと自動同期されています。
-                </p>
-              </div>
+          <section className="space-y-5 rounded-none border-x-0 border-y border-border-subtle bg-surface p-4 shadow-xs sm:rounded-xl sm:border sm:p-6">
+            <div>
+              <p className="text-xs font-semibold text-foreground-muted">
+                ログイン中のアカウント
+              </p>
+              <p className="mt-1 text-sm font-bold text-foreground">
+                {auth.email ?? "登録済みアカウント"}
+              </p>
+              <p className="mt-1 text-xs text-foreground-muted">
+                世界観・キャラクターのデータはクラウドと自動同期されています。
+              </p>
+            </div>
 
-              {hasGuestItems && (
-                <div className="space-y-2 rounded-lg border border-border-subtle bg-background/50 p-3.5">
-                  <p className="text-xs text-foreground">
-                    この端末のローカル保存に未引き継ぎのデータがあります（世界{" "}
-                    {localGuest.worldsCount}件 / キャラ{" "}
-                    {localGuest.charactersCount}件）。
-                  </p>
-                  <button
-                    type="button"
-                    disabled={submitting}
-                    onClick={handleMigrateGuestData}
-                    className="rounded-lg bg-accent px-4 py-2 text-xs font-semibold text-accent-foreground transition hover:opacity-90 disabled:opacity-50"
-                  >
-                    ローカルデータをクラウドへ引き継ぐ
-                  </button>
-                </div>
-              )}
-
-              <div className="flex flex-wrap items-center gap-2.5 pt-1">
-                <Link
-                  href="/"
-                  className="rounded-lg bg-accent px-4 py-2 text-xs font-semibold text-accent-foreground transition hover:opacity-90"
-                >
-                  ホーム画面へ →
-                </Link>
-                <Link
-                  href="/characters"
-                  className="rounded-lg border border-border-subtle px-4 py-2 text-xs font-semibold text-foreground transition hover:bg-surface-muted"
-                >
-                  キャラ一覧へ →
-                </Link>
+            {hasGuestItems && (
+              <div className="space-y-2 rounded-lg border border-border-subtle bg-background/50 p-3.5">
+                <p className="text-xs text-foreground">
+                  この端末のローカル保存に未引き継ぎのデータがあります（世界{" "}
+                  {localGuest.worldsCount}件 / キャラ{" "}
+                  {localGuest.charactersCount}件）。
+                </p>
                 <button
                   type="button"
-                  onClick={handleLogout}
-                  className="ml-auto rounded-lg border border-border-subtle px-4 py-2 text-xs font-semibold text-foreground-muted transition hover:bg-surface-muted hover:text-foreground"
+                  disabled={submitting}
+                  onClick={handleMigrateGuestData}
+                  className="rounded-lg border border-border-subtle bg-surface px-4 py-2 text-xs font-semibold text-foreground transition hover:bg-surface-muted disabled:opacity-50"
                 >
-                  ログアウト
+                  ローカルデータをクラウドへ引き継ぐ
                 </button>
               </div>
-            </section>
+            )}
 
-            <section className="rounded-none border-x-0 border-y border-border-subtle bg-surface p-4 shadow-xs sm:rounded-xl sm:border sm:p-6">
-              <h2 className="mb-3 text-sm font-bold text-foreground">
-                パスワードの変更
-              </h2>
-              <form onSubmit={handleUpdatePassword} className="space-y-3">
+            <div className="flex flex-wrap items-center gap-2.5">
+              <Link
+                href="/"
+                className="rounded-lg bg-accent px-5 py-2 text-xs font-semibold text-accent-foreground transition hover:opacity-90"
+              >
+                ホーム画面へ →
+              </Link>
+              <button
+                type="button"
+                onClick={handleLogout}
+                className="ml-auto rounded-lg border border-border-subtle px-4 py-2 text-xs font-semibold text-foreground-muted transition hover:bg-surface-muted hover:text-foreground"
+              >
+                ログアウト
+              </button>
+            </div>
+
+            <details className="border-t border-border-subtle pt-4">
+              <summary className="cursor-pointer text-xs font-semibold text-foreground-muted hover:text-foreground">
+                パスワードを変更する
+              </summary>
+              <form onSubmit={handleUpdatePassword} className="mt-3 space-y-3">
                 <div>
                   <label
                     htmlFor="oc-new-password"
@@ -355,13 +349,13 @@ export default function LoginPage() {
                 <button
                   type="submit"
                   disabled={submitting}
-                  className="rounded-lg bg-accent px-4 py-2 text-xs font-semibold text-accent-foreground transition hover:opacity-90 disabled:opacity-50"
+                  className="rounded-lg border border-border-subtle px-4 py-2 text-xs font-semibold text-foreground transition hover:bg-surface-muted disabled:opacity-50"
                 >
                   パスワードを更新
                 </button>
               </form>
-            </section>
-          </>
+            </details>
+          </section>
         ) : signupSentEmail ? (
           <section className="space-y-4 rounded-none border-x-0 border-y border-border-subtle bg-surface p-4 shadow-xs sm:rounded-xl sm:border sm:p-6">
             <div className="space-y-2">
