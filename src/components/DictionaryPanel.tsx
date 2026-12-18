@@ -412,12 +412,12 @@ export default function DictionaryPanel({
                               }}
                               title="この色をカラーに設定"
                               aria-label={`${row.col1}の色を設定`}
-                              className="h-4 w-4 shrink-0 rounded-full border border-black/20 transition hover:scale-110"
+                              className="h-6 w-6 shrink-0 rounded-full border border-black/20 transition hover:scale-110"
                               style={{ backgroundColor: row.colorHex }}
                             />
                           ) : (
                             <span
-                              className="h-3.5 w-3.5 shrink-0 rounded-full border border-black/15"
+                              className="h-6 w-6 shrink-0 rounded-full border border-black/15"
                               style={{ backgroundColor: row.colorHex }}
                             />
                           )
@@ -455,18 +455,20 @@ export default function DictionaryPanel({
                                 }}
                                 title="この色をカラーに設定"
                                 aria-label={`${row.col1}の色を設定`}
-                                className="h-4 w-4 shrink-0 rounded-full border border-black/20 transition hover:scale-110"
+                                className="h-6 w-6 shrink-0 rounded-full border border-black/20 transition hover:scale-110"
                                 style={{ backgroundColor: hex }}
                               />
                             ) : (
                               <span
                                 key={`card-fc-${cIdx}`}
-                                className="h-3.5 w-3.5 shrink-0 rounded-full border border-black/15"
+                                className="h-6 w-6 shrink-0 rounded-full border border-black/15"
                                 style={{ backgroundColor: hex }}
                               />
                             )
                           )}
-                        <span className="font-mono text-[11px]">{row.col2}</span>
+                        {!(category === "flower" && flowerColors.length > 0) && (
+                          <span className="font-mono text-[11px]">{row.col2}</span>
+                        )}
                       </div>
                     </div>
 
@@ -596,12 +598,12 @@ export default function DictionaryPanel({
                                 }}
                                 title="この色をカラーに設定"
                                 aria-label={`${row.col1}の色を設定`}
-                                className="h-4 w-4 shrink-0 rounded-full border border-black/20 transition hover:scale-110"
+                                className="h-6 w-6 shrink-0 rounded-full border border-black/20 transition hover:scale-110"
                                 style={{ backgroundColor: row.colorHex }}
                               />
                             ) : (
                               <span
-                                className="h-3.5 w-3.5 shrink-0 rounded-full border border-black/15"
+                                className="h-6 w-6 shrink-0 rounded-full border border-black/15"
                                 style={{ backgroundColor: row.colorHex }}
                               />
                             )
@@ -664,18 +666,20 @@ export default function DictionaryPanel({
                                 }}
                                 title="この色をカラーに設定"
                                 aria-label={`${row.col1}の色を設定`}
-                                className="h-4 w-4 shrink-0 rounded-full border border-black/20 transition hover:scale-110"
+                                className="h-6 w-6 shrink-0 rounded-full border border-black/20 transition hover:scale-110"
                                 style={{ backgroundColor: hex }}
                               />
                             ) : (
                               <span
                                 key={`fc-${cIdx}`}
-                                className="h-3.5 w-3.5 shrink-0 rounded-full border border-black/15"
+                                className="h-6 w-6 shrink-0 rounded-full border border-black/15"
                                 style={{ backgroundColor: hex }}
                               />
                             )
                           )}
-                        <span className="font-mono text-xs">{row.col2}</span>
+                        {!(category === "flower" && flowerColors.length > 0) && (
+                          <span className="font-mono text-xs">{row.col2}</span>
+                        )}
                       </span>
                     </td>
                     <td

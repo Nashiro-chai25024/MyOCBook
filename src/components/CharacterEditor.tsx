@@ -1067,7 +1067,7 @@ export default function CharacterEditor({
                       <div key={`${group.title}-${index}`} className="space-y-1">
                         <div className="flex flex-wrap items-center gap-1.5">
                           <label
-                            className="relative flex h-8 w-10 shrink-0 cursor-pointer items-center justify-center overflow-hidden rounded-lg border border-border-subtle shadow-xs"
+                            className="relative flex h-10 w-12 shrink-0 cursor-pointer items-center justify-center overflow-hidden rounded-lg border border-border-subtle shadow-xs"
                             style={{ backgroundColor: safeColor }}
                             title="クリックして色を選択"
                           >

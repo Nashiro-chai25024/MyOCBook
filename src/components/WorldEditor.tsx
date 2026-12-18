@@ -145,6 +145,14 @@ export default function WorldEditor({
         });
       }
     }
+    if (result.summary) {
+      setSummary((prev) =>
+        (prev ? `${prev} / ${result.summary}` : result.summary!).slice(
+          0,
+          SETTING_LIMITS.SUMMARY_MAX
+        )
+      );
+    }
     if (result.motif) {
       setCustomFields((prev) =>
         prev.length < SETTING_LIMITS.CUSTOM_FIELDS_MAX
@@ -622,7 +630,7 @@ export default function WorldEditor({
                           >
                             <div className="flex flex-wrap items-center gap-1.5">
                               <label
-                                className="relative flex h-8 w-10 shrink-0 cursor-pointer items-center justify-center overflow-hidden rounded-lg border border-border-subtle shadow-xs"
+                                className="relative flex h-10 w-12 shrink-0 cursor-pointer items-center justify-center overflow-hidden rounded-lg border border-border-subtle shadow-xs"
                                 style={{ backgroundColor: safeColor }}
                                 title="クリックして色を選択"
                               >
@@ -708,8 +716,17 @@ export default function WorldEditor({
                 登録されているキャラクターがまだいません
               </p>
             ) : (
-              <div className="max-h-44 space-y-1.5 overflow-y-auto rounded-lg border border-border-subtle bg-background/40 p-2.5">
-                {characters.map((char) => {
+              (() => {
+                const primaryChars = characters.filter((char) => {
+                  const otherWorld = getOtherWorldName(char.worldId);
+                  return !otherWorld || selectedCharacterIds.includes(char.id);
+                });
+                const otherWorldChars = characters.filter((char) => {
+                  const otherWorld = getOtherWorldName(char.worldId);
+                  return Boolean(otherWorld) && !selectedCharacterIds.includes(char.id);
+                });
+
+                const renderCharRow = (char: (typeof characters)[number]) => {
                   const checked = selectedCharacterIds.includes(char.id);
                   const otherWorld = getOtherWorldName(char.worldId);
                   return (
@@ -725,7 +742,7 @@ export default function WorldEditor({
                           className="h-4 w-4 accent-accent"
                         />
                         <span
-                          className="h-3 w-3 shrink-0 rounded-full border border-black/15"
+                          className="h-3.5 w-3.5 shrink-0 rounded-full border border-black/15"
                           style={{
                             backgroundColor: char.mainColors[0] ?? "#888888",
                           }}
@@ -741,8 +758,33 @@ export default function WorldEditor({
                       )}
                     </label>
                   );
-                })}
-              </div>
+                };
+
+                return (
+                  <div className="space-y-2">
+                    {primaryChars.length > 0 ? (
+                      <div className="max-h-44 space-y-1.5 overflow-y-auto rounded-lg border border-border-subtle bg-background/40 p-2.5">
+                        {primaryChars.map(renderCharRow)}
+                      </div>
+                    ) : (
+                      <p className="text-xs text-foreground-muted">
+                        未所属またはこの世界に所属中のキャラクターはありません
+                      </p>
+                    )}
+
+                    {otherWorldChars.length > 0 && (
+                      <details className="rounded-lg border border-border-subtle bg-background/40 px-3 py-2">
+                        <summary className="cursor-pointer text-xs font-medium text-foreground-muted hover:text-foreground">
+                          他の世界に所属済みのキャラ（{otherWorldChars.length}人）
+                        </summary>
+                        <div className="mt-2 max-h-40 space-y-1.5 overflow-y-auto border-t border-border-subtle pt-2">
+                          {otherWorldChars.map(renderCharRow)}
+                        </div>
+                      </details>
+                    )}
+                  </div>
+                );
+              })()
             )}
           </div>
 

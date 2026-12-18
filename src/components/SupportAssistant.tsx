@@ -9,19 +9,31 @@ import { useMemo, useState } from "react";
 import { DICTIONARY_CONFIG, type DictionaryRow } from "@/data/dictionaries";
 import {
   CHARACTER_PROMPTS,
+  WORLD_ATMOSPHERE_OPTIONS,
   WORLD_PROMPTS,
+  WORLD_RULE_OPTIONS,
+  WORLD_STAGE_OPTIONS,
   generateRandomSeedBundle,
+  generateWorldSeedBundle,
   type PromptTemplate,
   type RandomSeedBundle,
+  type WorldSeedBundle,
 } from "@/data/supportPrompts";
 import { SETTING_LIMITS } from "@/types/setting";
 
-export type SupportMode = "menu" | "random" | "color" | "birth" | "prompt";
+export type SupportMode =
+  | "menu"
+  | "random"
+  | "color"
+  | "birth"
+  | "world_elements"
+  | "prompt";
 
 export interface SupportResult {
   mainColor?: string;
   colorTarget?: { group: "main" | "sub"; index: number };
   birthday?: string;
+  summary?: string;
   motif?: string;
   motifColorHexes?: string[];
   customField?: { label: string; value: string };
@@ -46,6 +58,18 @@ export default function SupportAssistant({
   const [mode, setMode] = useState<SupportMode>("menu");
   const [bundle, setBundle] = useState<RandomSeedBundle>(() =>
     generateRandomSeedBundle(targetType)
+  );
+  const [worldBundle, setWorldBundle] = useState<WorldSeedBundle>(() =>
+    generateWorldSeedBundle()
+  );
+  const [selectedStage, setSelectedStage] = useState<string>(
+    WORLD_STAGE_OPTIONS[0]
+  );
+  const [selectedAtmosphere, setSelectedAtmosphere] = useState<string>(
+    WORLD_ATMOSPHERE_OPTIONS[0]
+  );
+  const [selectedRule, setSelectedRule] = useState<string>(
+    WORLD_RULE_OPTIONS[0]
   );
 
   // 色から決める用
@@ -114,9 +138,13 @@ export default function SupportAssistant({
           {mode === "menu"
             ? "どの要素から決めてみたいですか？"
             : mode === "random"
-            ? "ランダムお題"
+            ? targetType === "world"
+              ? "ランダム世界観お題"
+              : "ランダムお題"
             : mode === "color"
             ? "色から発想する"
+            : mode === "world_elements"
+            ? "舞台・雰囲気・ルールから発想する"
             : mode === "birth"
             ? "誕生石・星座から発想する"
             : "質問に答えてみる"}
@@ -139,16 +167,24 @@ export default function SupportAssistant({
             <button
               type="button"
               onClick={() => {
-                setBundle(generateRandomSeedBundle(targetType));
+                if (targetType === "world") {
+                  setWorldBundle(generateWorldSeedBundle());
+                } else {
+                  setBundle(generateRandomSeedBundle(targetType));
+                }
                 setMode("random");
               }}
               className="rounded-xl border border-border-subtle bg-background/50 p-4 text-left transition hover:border-foreground/50 hover:bg-surface-muted/60"
             >
               <p className="mb-1 text-sm font-bold text-foreground">
-                ランダム組み合わせお題
+                {targetType === "world"
+                  ? "ランダム世界観お題"
+                  : "ランダム組み合わせお題"}
               </p>
               <p className="text-xs text-foreground-muted">
-                色・モチーフ・質問を1セットにして提案します
+                {targetType === "world"
+                  ? "舞台・雰囲気・ルール・色・質問を1セットにして提案します"
+                  : "色・モチーフ・質問を1セットにして提案します"}
               </p>
             </button>
 
@@ -165,18 +201,33 @@ export default function SupportAssistant({
               </p>
             </button>
 
-            <button
-              type="button"
-              onClick={() => setMode("birth")}
-              className="rounded-xl border border-border-subtle bg-background/50 p-4 text-left transition hover:border-foreground/50 hover:bg-surface-muted/60"
-            >
-              <p className="mb-1 text-sm font-bold text-foreground">
-                誕生石・星座から決める
-              </p>
-              <p className="text-xs text-foreground-muted">
-                石言葉や12星座を一覧やランダムから選べます
-              </p>
-            </button>
+            {targetType === "world" ? (
+              <button
+                type="button"
+                onClick={() => setMode("world_elements")}
+                className="rounded-xl border border-border-subtle bg-background/50 p-4 text-left transition hover:border-foreground/50 hover:bg-surface-muted/60"
+              >
+                <p className="mb-1 text-sm font-bold text-foreground">
+                  舞台・雰囲気・ルールから決める
+                </p>
+                <p className="text-xs text-foreground-muted">
+                  時代や舞台・気候・世界のルールを選んで組み合わせます
+                </p>
+              </button>
+            ) : (
+              <button
+                type="button"
+                onClick={() => setMode("birth")}
+                className="rounded-xl border border-border-subtle bg-background/50 p-4 text-left transition hover:border-foreground/50 hover:bg-surface-muted/60"
+              >
+                <p className="mb-1 text-sm font-bold text-foreground">
+                  誕生石・星座から決める
+                </p>
+                <p className="text-xs text-foreground-muted">
+                  石言葉や12星座を一覧やランダムから選べます
+                </p>
+              </button>
+            )}
 
             <button
               type="button"
@@ -205,7 +256,120 @@ export default function SupportAssistant({
       )}
 
       {/* 1. ランダムお題 */}
-      {mode === "random" && (
+      {mode === "random" && targetType === "world" && (
+        <div className="space-y-4">
+          <div className="space-y-3 rounded-xl border border-border-subtle bg-background/50 p-4">
+            <div className="flex items-center gap-3">
+              <span
+                className="h-10 w-10 shrink-0 rounded-lg border border-black/15 shadow-xs"
+                style={{
+                  backgroundColor: worldBundle.color.colorHex ?? "#888888",
+                }}
+              />
+              <div>
+                <p className="text-[11px] font-semibold text-foreground-muted">
+                  テーマカラー
+                </p>
+                <p className="text-sm font-bold text-foreground">
+                  {worldBundle.color.col1}（{worldBundle.color.col3}）
+                </p>
+              </div>
+            </div>
+
+            <div className="grid gap-2.5 border-t border-border-subtle/70 pt-3 sm:grid-cols-3">
+              <div>
+                <p className="text-[11px] font-semibold text-foreground-muted">
+                  舞台・時代
+                </p>
+                <p className="text-sm font-bold text-foreground">
+                  {worldBundle.stage}
+                </p>
+              </div>
+              <div>
+                <p className="text-[11px] font-semibold text-foreground-muted">
+                  雰囲気・気候
+                </p>
+                <p className="text-sm font-bold text-foreground">
+                  {worldBundle.atmosphere}
+                </p>
+              </div>
+              <div>
+                <p className="text-[11px] font-semibold text-foreground-muted">
+                  世界の軸・ルール
+                </p>
+                <p className="text-sm font-bold text-foreground">
+                  {worldBundle.rule}
+                </p>
+              </div>
+            </div>
+
+            <div className="border-t border-border-subtle/70 pt-3">
+              <p className="text-[11px] font-semibold text-foreground-muted">
+                問いかけ（{worldBundle.prompt.label}）
+              </p>
+              <p className="text-sm text-foreground">
+                {worldBundle.prompt.question}
+              </p>
+            </div>
+          </div>
+
+          <div>
+            <label
+              htmlFor="support-world-random-answer"
+              className="mb-1 block text-xs font-semibold text-foreground-muted"
+            >
+              問いかけへのメモ（任意）
+            </label>
+            <textarea
+              id="support-world-random-answer"
+              rows={2}
+              maxLength={SETTING_LIMITS.FIELD_VALUE_MAX}
+              value={answerText}
+              onChange={(e) => setAnswerText(e.target.value)}
+              className="w-full rounded-lg border border-border-subtle bg-background/60 p-2.5 text-sm text-foreground outline-none focus:border-foreground"
+            />
+          </div>
+
+          <div className="flex flex-wrap items-center justify-between gap-2 pt-2">
+            <button
+              type="button"
+              onClick={() => setWorldBundle(generateWorldSeedBundle())}
+              className="rounded-lg border border-border-subtle px-4 py-2 text-xs font-semibold text-foreground transition hover:bg-surface-muted"
+            >
+              別の組み合わせを引く
+            </button>
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={onSkip}
+                className="rounded-lg border border-border-subtle px-4 py-2 text-xs text-foreground-muted hover:bg-surface-muted"
+              >
+                {isInlineEdit ? "キャンセル" : "スキップ"}
+              </button>
+              <button
+                type="button"
+                onClick={() =>
+                  onApply({
+                    mainColor: worldBundle.color.colorHex,
+                    summary: `${worldBundle.stage} / ${worldBundle.atmosphere} / ${worldBundle.rule}`,
+                    customField: answerText.trim()
+                      ? {
+                          label: worldBundle.prompt.label,
+                          value: answerText.trim(),
+                        }
+                      : undefined,
+                  })
+                }
+                className="rounded-lg bg-accent px-5 py-2 text-xs font-semibold text-accent-foreground transition hover:opacity-90"
+              >
+                {isInlineEdit ? "設定へ反映する" : "この内容で編集へ進む"}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {mode === "random" && targetType === "character" && (
         <div className="space-y-4">
           <div className="space-y-3 rounded-xl border border-border-subtle bg-background/50 p-4">
             <div className="flex items-center gap-3">
@@ -635,6 +799,100 @@ export default function SupportAssistant({
                 className="rounded-lg bg-accent px-5 py-2 text-xs font-semibold text-accent-foreground transition hover:opacity-90"
               >
                 {isInlineEdit ? "モチーフに反映" : "この内容で編集へ進む"}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* 3b. 世界観用：舞台・雰囲気・ルールから決める */}
+      {mode === "world_elements" && (
+        <div className="space-y-4">
+          {(
+            [
+              {
+                title: "舞台・時代",
+                options: WORLD_STAGE_OPTIONS,
+                selected: selectedStage,
+                onSelect: setSelectedStage,
+              },
+              {
+                title: "雰囲気・気候",
+                options: WORLD_ATMOSPHERE_OPTIONS,
+                selected: selectedAtmosphere,
+                onSelect: setSelectedAtmosphere,
+              },
+              {
+                title: "世界の軸・ルール",
+                options: WORLD_RULE_OPTIONS,
+                selected: selectedRule,
+                onSelect: setSelectedRule,
+              },
+            ] as const
+          ).map((section) => (
+            <div key={section.title} className="space-y-1.5">
+              <p className="text-xs font-semibold text-foreground-muted">
+                {section.title}
+              </p>
+              <div className="flex flex-wrap gap-1.5">
+                {section.options.map((opt) => (
+                  <button
+                    key={opt}
+                    type="button"
+                    onClick={() => section.onSelect(opt)}
+                    className={`rounded-full border px-2.5 py-1 text-[11px] font-medium transition ${
+                      section.selected === opt
+                        ? "border-accent bg-accent text-accent-foreground"
+                        : "border-border-subtle bg-surface text-foreground-muted hover:text-foreground"
+                    }`}
+                  >
+                    {opt}
+                  </button>
+                ))}
+              </div>
+            </div>
+          ))}
+
+          <div className="rounded-xl border border-border-subtle bg-background/50 p-3.5 text-xs text-foreground">
+            <span className="text-[11px] font-semibold text-foreground-muted">
+              選択中の組み合わせ：
+            </span>
+            <p className="mt-1 font-semibold">
+              {selectedStage} / {selectedAtmosphere} / {selectedRule}
+            </p>
+          </div>
+
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <button
+              type="button"
+              onClick={() => {
+                const picked = generateWorldSeedBundle();
+                setSelectedStage(picked.stage);
+                setSelectedAtmosphere(picked.atmosphere);
+                setSelectedRule(picked.rule);
+              }}
+              className="rounded-lg border border-border-subtle px-4 py-2 text-xs font-semibold text-foreground transition hover:bg-surface-muted"
+            >
+              ランダムで選ぶ
+            </button>
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={onSkip}
+                className="rounded-lg border border-border-subtle px-4 py-2 text-xs text-foreground-muted hover:bg-surface-muted"
+              >
+                {isInlineEdit ? "キャンセル" : "スキップ"}
+              </button>
+              <button
+                type="button"
+                onClick={() =>
+                  onApply({
+                    summary: `${selectedStage} / ${selectedAtmosphere} / ${selectedRule}`,
+                  })
+                }
+                className="rounded-lg bg-accent px-5 py-2 text-xs font-semibold text-accent-foreground transition hover:opacity-90"
+              >
+                {isInlineEdit ? "概要へ反映" : "この内容で編集へ進む"}
               </button>
             </div>
           </div>

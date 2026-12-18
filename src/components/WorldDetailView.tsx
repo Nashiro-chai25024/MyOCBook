@@ -85,7 +85,7 @@ export default function WorldDetailView({
                           >
                             <div className="flex items-center gap-1.5">
                               <span
-                                className="h-6 w-6 rounded-md border border-black/15 shadow-xs"
+                                className="h-10 w-10 shrink-0 rounded-lg border border-black/15 shadow-xs"
                                 style={{ backgroundColor: color }}
                               />
                               <span className="font-mono text-xs uppercase text-foreground-muted">

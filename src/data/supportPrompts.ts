@@ -76,6 +76,45 @@ export const WORLD_PROMPTS: PromptTemplate[] = [
   },
 ];
 
+export const WORLD_STAGE_OPTIONS: readonly string[] = [
+  "現代都市",
+  "近未来・サイバー",
+  "中世ファンタジー",
+  "和風・大正浪漫",
+  "スチームパンク",
+  "学園・研究都市",
+  "海と島国",
+  "終末後の廃墟",
+  "宇宙・星間航行",
+  "異世界・辺境",
+];
+
+export const WORLD_ATMOSPHERE_OPTIONS: readonly string[] = [
+  "静謐と霧",
+  "常夜と星月夜",
+  "雪国と氷原",
+  "陽だまりと草原",
+  "潮風と夕凪",
+  "雨が降り続く街",
+  "四季が巡らない世界",
+  "砂漠と遺跡",
+  "重厚で厳かな空気",
+  "幻想的で儚い光",
+];
+
+export const WORLD_RULE_OPTIONS: readonly string[] = [
+  "魔法と契約",
+  "科学と監視社会",
+  "信仰と禁忌",
+  "記憶や感情が対価になる",
+  "言葉や歌に力が宿る",
+  "昼と夜で世界の姿が変わる",
+  "階級と紋章の制度",
+  "人と精霊・異形の共存",
+  "時間が不均一に流れる",
+  "夢と現実の境界が曖昧",
+];
+
 function pickOne<T>(items: readonly T[]): T {
   return items[Math.floor(Math.random() * items.length)];
 }
@@ -84,6 +123,14 @@ export interface RandomSeedBundle {
   color: DictionaryRow;
   motifCategoryLabel: string;
   motif: DictionaryRow;
+  prompt: PromptTemplate;
+}
+
+export interface WorldSeedBundle {
+  color: DictionaryRow;
+  stage: string;
+  atmosphere: string;
+  rule: string;
   prompt: PromptTemplate;
 }
 
@@ -108,5 +155,18 @@ export function generateRandomSeedBundle(
     motifCategoryLabel: pickedMotif.label,
     motif: pickedMotif.row,
     prompt,
+  };
+}
+
+/**
+ * 世界観用の要素（舞台・雰囲気・ルール・色・質問）をランダムに1セット生成します。
+ */
+export function generateWorldSeedBundle(): WorldSeedBundle {
+  return {
+    color: pickOne(DICTIONARY_CONFIG.color.rows),
+    stage: pickOne(WORLD_STAGE_OPTIONS),
+    atmosphere: pickOne(WORLD_ATMOSPHERE_OPTIONS),
+    rule: pickOne(WORLD_RULE_OPTIONS),
+    prompt: pickOne(WORLD_PROMPTS),
   };
 }
