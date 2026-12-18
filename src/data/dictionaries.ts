@@ -157,3 +157,48 @@ export function findNearestColorInfoByHex(
   }
   return bestName ? { name: bestName, isExact: false } : null;
 }
+
+function rgbToHex(r: number, g: number, b: number): string {
+  const clamp = (v: number) => Math.max(0, Math.min(255, Math.round(v)));
+  return (
+    "#" +
+    [clamp(r), clamp(g), clamp(b)]
+      .map((n) => n.toString(16).padStart(2, "0"))
+      .join("")
+  );
+}
+
+/**
+ * 1色のみの場合は明るい側〜元の色〜濃い側の3点を作り、複数色の場合はそのままグラデーションの端点配列を返します。
+ */
+export function buildColorRangeStops(hexes: string[]): string[] {
+  const valid = hexes.filter((h) => parseHexRgb(h) !== null);
+  if (valid.length === 0) return ["#cccccc", "#888888", "#444444"];
+  if (valid.length >= 2) return valid;
+  const rgb = parseHexRgb(valid[0])!;
+  const lighter = rgbToHex(
+    rgb[0] + (255 - rgb[0]) * 0.38,
+    rgb[1] + (255 - rgb[1]) * 0.38,
+    rgb[2] + (255 - rgb[2]) * 0.38
+  );
+  const darker = rgbToHex(rgb[0] * 0.62, rgb[1] * 0.62, rgb[2] * 0.62);
+  return [lighter, valid[0], darker];
+}
+
+/**
+ * 色の幅（stops）上の比率（0〜1）に対応する #RRGGBB カラーコードを線形補間で求めます。
+ */
+export function interpolateHexInRange(hexes: string[], ratio: number): string {
+  const stops = buildColorRangeStops(hexes);
+  const t = Math.max(0, Math.min(1, ratio));
+  const scaled = t * (stops.length - 1);
+  const idx = Math.min(stops.length - 2, Math.floor(scaled));
+  const localT = scaled - idx;
+  const a = parseHexRgb(stops[idx]) ?? [136, 136, 136];
+  const b = parseHexRgb(stops[idx + 1]) ?? [136, 136, 136];
+  return rgbToHex(
+    a[0] + (b[0] - a[0]) * localT,
+    a[1] + (b[1] - a[1]) * localT,
+    a[2] + (b[2] - a[2]) * localT
+  );
+}

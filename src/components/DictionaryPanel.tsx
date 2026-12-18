@@ -9,8 +9,10 @@ import IdeaDictionaryPanel from "@/components/IdeaDictionaryPanel";
 import {
   COLOR_FAMILY_FILTERS,
   DICTIONARY_CONFIG,
+  buildColorRangeStops,
   findNearestColorInfoByHex,
   getColorFamilyByHex,
+  interpolateHexInRange,
   type CategoryKey,
   type DictionaryRow,
 } from "@/data/dictionaries";
@@ -117,7 +119,8 @@ export default function DictionaryPanel({
   const [selectedColorFamily, setSelectedColorFamily] = useState<string>("all");
   const [inspectedSwatch, setInspectedSwatch] = useState<{
     itemName: string;
-    hex: string;
+    hexes: string[];
+    ratio: number;
   } | null>(null);
   const [searchMonth, setSearchMonth] = useState<string>("");
   const [searchDay, setSearchDay] = useState<string>("");
@@ -135,20 +138,16 @@ export default function DictionaryPanel({
 
   const handleSwatchClick = (
     e: React.MouseEvent,
-    hex: string,
+    hexes: string[],
     itemName: string
   ) => {
     e.stopPropagation();
+    const initialHex = interpolateHexInRange(hexes, 0.5);
     if (onSelectColor) {
-      onSelectColor(hex, itemName);
-      return;
+      onSelectColor(initialHex, itemName);
     }
     if (category === "flower" || category === "stone") {
-      setInspectedSwatch((prev) =>
-        prev?.hex === hex && prev?.itemName === itemName
-          ? null
-          : { itemName, hex }
-      );
+      setInspectedSwatch({ itemName, hexes, ratio: 0.5 });
     }
   };
 
@@ -383,6 +382,28 @@ export default function DictionaryPanel({
         </div>
       )}
 
+      {/* 色カテゴリ用：規格注記 ＋ 外部色見本検索 */}
+      {category === "color" && (
+        <div
+          className={`flex flex-wrap items-center justify-between gap-2 text-xs text-foreground-muted ${
+            compact ? "" : "px-3 sm:px-0"
+          }`}
+        >
+          <span>
+            ※ W3C CSS標準色およびJIS慣用色名の代表値を収録しています
+          </span>
+          <a
+            href={buildKeywordSearchUrl("色見本 慣用色名", "")}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex shrink-0 items-center gap-0.5 font-medium text-link hover:underline"
+          >
+            <span>色見本を外部で検索</span>
+            <span aria-hidden="true">↗</span>
+          </a>
+        </div>
+      )}
+
       {/* 花カテゴリ用：日付からの誕生花・花個紋 外部検索バー */}
       {category === "flower" && (
         <div
@@ -471,6 +492,14 @@ export default function DictionaryPanel({
                   : "";
 
                 if (showColorInFirstCol && row.colorHex) {
+                  const stoneColors =
+                    category === "stone" && row.colorHexes?.length
+                      ? row.colorHexes
+                      : [row.colorHex];
+                  const swatchBackground =
+                    stoneColors.length >= 2
+                      ? `linear-gradient(135deg, ${stoneColors.join(", ")})`
+                      : row.colorHex;
                   return (
                     <div
                       key={`${row.col1}-card-${index}`}
@@ -485,16 +514,12 @@ export default function DictionaryPanel({
                         <button
                           type="button"
                           onClick={(e) =>
-                            handleSwatchClick(e, row.colorHex!, row.col1)
+                            handleSwatchClick(e, stoneColors, row.col1)
                           }
-                          title={
-                            onSelectColor
-                              ? "この色をカラーに設定"
-                              : "カラーコードと色名を見る"
-                          }
+                          title="色の幅とカラーコードを見る"
                           aria-label={`${row.col1}の色を確認`}
-                          className="h-11 w-11 shrink-0 rounded-full border border-black/20 shadow-xs transition hover:scale-105"
-                          style={{ backgroundColor: row.colorHex }}
+                          className="h-11 w-11 shrink-0 rounded-xl border border-black/20 shadow-xs transition hover:scale-105"
+                          style={{ background: swatchBackground }}
                         />
                       ) : (
                         <span
@@ -609,13 +634,9 @@ export default function DictionaryPanel({
                               key={`card-fc-${cIdx}`}
                               type="button"
                               onClick={(e) =>
-                                handleSwatchClick(e, hex, row.col1)
+                                handleSwatchClick(e, [hex], row.col1)
                               }
-                              title={
-                                onSelectColor
-                                  ? "この色をカラーに設定"
-                                  : "カラーコードと色名を見る"
-                              }
+                              title="色の幅とカラーコードを見る"
                               aria-label={`${row.col1}の色を確認`}
                               className="h-8 w-8 shrink-0 rounded-full border border-black/20 shadow-xs transition hover:scale-105"
                               style={{ backgroundColor: hex }}
@@ -767,29 +788,33 @@ export default function DictionaryPanel({
                     >
                       <div className="flex flex-wrap items-center justify-between gap-1.5">
                         <div className="flex flex-wrap items-center gap-2">
-                          {showColorInFirstCol && row.colorHex && (
-                            category === "stone" ? (
+                          {showColorInFirstCol && row.colorHex && (() => {
+                            const stoneColors =
+                              category === "stone" && row.colorHexes?.length
+                                ? row.colorHexes
+                                : [row.colorHex];
+                            const swatchBackground =
+                              stoneColors.length >= 2
+                                ? `linear-gradient(135deg, ${stoneColors.join(", ")})`
+                                : row.colorHex;
+                            return category === "stone" ? (
                               <button
                                 type="button"
                                 onClick={(e) =>
-                                  handleSwatchClick(e, row.colorHex!, row.col1)
+                                  handleSwatchClick(e, stoneColors, row.col1)
                                 }
-                                title={
-                                  onSelectColor
-                                    ? "この色をカラーに設定"
-                                    : "カラーコードと色名を見る"
-                                }
+                                title="色の幅とカラーコードを見る"
                                 aria-label={`${row.col1}の色を確認`}
-                                className="h-7 w-7 shrink-0 rounded-full border border-black/20 transition hover:scale-110"
-                                style={{ backgroundColor: row.colorHex }}
+                                className="h-7 w-7 shrink-0 rounded-lg border border-black/20 transition hover:scale-110"
+                                style={{ background: swatchBackground }}
                               />
                             ) : (
                               <span
                                 className="h-7 w-7 shrink-0 rounded-full border border-black/15"
                                 style={{ backgroundColor: row.colorHex }}
                               />
-                            )
-                          )}
+                            );
+                          })()}
                           <span>{row.col1}</span>
                           {category === "flower" && (
                             <a
@@ -842,13 +867,9 @@ export default function DictionaryPanel({
                               key={`fc-${cIdx}`}
                               type="button"
                               onClick={(e) =>
-                                handleSwatchClick(e, hex, row.col1)
+                                handleSwatchClick(e, [hex], row.col1)
                               }
-                              title={
-                                onSelectColor
-                                  ? "この色をカラーに設定"
-                                  : "カラーコードと色名を見る"
-                              }
+                              title="色の幅とカラーコードを見る"
                               aria-label={`${row.col1}の色を確認`}
                               className="h-7 w-7 shrink-0 rounded-full border border-black/20 transition hover:scale-110"
                               style={{ backgroundColor: hex }}
@@ -893,39 +914,81 @@ export default function DictionaryPanel({
       {inspectedSwatch &&
         (category === "flower" || category === "stone") &&
         (() => {
-          const colorInfo = findNearestColorInfoByHex(inspectedSwatch.hex);
+          const stops = buildColorRangeStops(inspectedSwatch.hexes);
+          const activeHex = interpolateHexInRange(
+            inspectedSwatch.hexes,
+            inspectedSwatch.ratio
+          );
+          const colorInfo = findNearestColorInfoByHex(activeHex);
           return (
             <div
               role="status"
-              className="fixed bottom-4 left-1/2 z-40 flex w-[calc(100%-1.5rem)] max-w-md -translate-x-1/2 items-center gap-3 rounded-xl border border-border-subtle bg-surface p-3.5 shadow-lg"
+              className="fixed bottom-4 left-1/2 z-40 w-[calc(100%-1.5rem)] max-w-md -translate-x-1/2 space-y-2.5 rounded-xl border border-border-subtle bg-surface p-3.5 shadow-lg"
             >
-              <span
-                className="h-11 w-11 shrink-0 rounded-lg border border-black/15 shadow-xs"
-                style={{ backgroundColor: inspectedSwatch.hex }}
-              />
-              <div className="min-w-0 flex-1">
-                <p className="truncate text-xs font-semibold text-foreground-muted">
-                  {inspectedSwatch.itemName}
-                </p>
-                <p className="font-mono text-sm font-bold uppercase text-foreground">
-                  {inspectedSwatch.hex}
-                </p>
-                {colorInfo && (
-                  <p className="truncate text-xs text-foreground-muted">
-                    {colorInfo.isExact
-                      ? colorInfo.name
-                      : `${colorInfo.name} に近い色`}
+              <div className="flex items-center gap-3">
+                <span
+                  className={`h-11 w-11 shrink-0 border border-black/15 shadow-xs ${
+                    category === "stone" ? "rounded-xl" : "rounded-full"
+                  }`}
+                  style={{ backgroundColor: activeHex }}
+                />
+                <div className="min-w-0 flex-1">
+                  <p className="truncate text-xs font-semibold text-foreground-muted">
+                    {inspectedSwatch.itemName}（目安の色幅）
                   </p>
+                  <p className="font-mono text-sm font-bold uppercase text-foreground">
+                    {activeHex}
+                  </p>
+                  {colorInfo && (
+                    <p className="truncate text-xs text-foreground-muted">
+                      {colorInfo.isExact
+                        ? colorInfo.name
+                        : `${colorInfo.name} に近い色`}
+                    </p>
+                  )}
+                </div>
+                {onSelectColor && (
+                  <button
+                    type="button"
+                    onClick={() =>
+                      onSelectColor(activeHex, inspectedSwatch.itemName)
+                    }
+                    className="shrink-0 rounded-lg bg-accent px-2.5 py-1.5 text-[11px] font-semibold text-accent-foreground transition hover:opacity-90"
+                  >
+                    この色を反映
+                  </button>
                 )}
+                <button
+                  type="button"
+                  onClick={() => setInspectedSwatch(null)}
+                  aria-label="閉じる"
+                  className="rounded-lg px-2 py-1 text-sm text-foreground-muted hover:bg-surface-muted hover:text-foreground"
+                >
+                  ✕
+                </button>
               </div>
-              <button
-                type="button"
-                onClick={() => setInspectedSwatch(null)}
-                aria-label="閉じる"
-                className="rounded-lg px-2 py-1 text-sm text-foreground-muted hover:bg-surface-muted hover:text-foreground"
-              >
-                ✕
-              </button>
+
+              <div className="space-y-1">
+                <input
+                  type="range"
+                  min={0}
+                  max={1}
+                  step={0.01}
+                  value={inspectedSwatch.ratio}
+                  aria-label="色の幅を調整"
+                  onChange={(e) =>
+                    setInspectedSwatch((prev) =>
+                      prev
+                        ? { ...prev, ratio: parseFloat(e.target.value) }
+                        : null
+                    )
+                  }
+                  className="h-3 w-full cursor-pointer appearance-none rounded-full border border-black/15"
+                  style={{
+                    background: `linear-gradient(to right, ${stops.join(", ")})`,
+                  }}
+                />
+              </div>
             </div>
           );
         })()}

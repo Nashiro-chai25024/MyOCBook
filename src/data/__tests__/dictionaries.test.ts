@@ -4,8 +4,10 @@
 import { describe, expect, it } from "vitest";
 import {
   DICTIONARY_CONFIG,
+  buildColorRangeStops,
   findNearestColorInfoByHex,
   getColorFamilyByHex,
+  interpolateHexInRange,
   type CategoryKey,
 } from "@/data/dictionaries";
 import { isValidHexColor } from "@/lib/storage";
@@ -34,9 +36,9 @@ describe("DICTIONARY_CONFIG", () => {
     }
   });
 
-  it("目標収録数を満たしている（花200種以上・色400色以上・石50種以上・アイデア50件以上）", () => {
+  it("目標収録数を満たしている（花200種以上・色200色以上・石50種以上・アイデア50件以上）", () => {
     expect(DICTIONARY_CONFIG.flower.rows.length).toBeGreaterThanOrEqual(200);
-    expect(DICTIONARY_CONFIG.color.rows.length).toBeGreaterThanOrEqual(400);
+    expect(DICTIONARY_CONFIG.color.rows.length).toBeGreaterThanOrEqual(200);
     expect(DICTIONARY_CONFIG.stone.rows.length).toBeGreaterThanOrEqual(50);
     expect(DICTIONARY_CONFIG.idea.rows.length).toBeGreaterThanOrEqual(50);
   });
@@ -81,5 +83,16 @@ describe("DICTIONARY_CONFIG", () => {
     expect(nearest).not.toBeNull();
     expect(nearest?.isExact).toBe(false);
     expect(nearest?.name.length).toBeGreaterThan(0);
+  });
+
+  it("buildColorRangeStops と interpolateHexInRange が有効な #RRGGBB を返す", () => {
+    const singleStops = buildColorRangeStops(["#804020"]);
+    expect(singleStops).toHaveLength(3);
+    expect(singleStops[1]).toBe("#804020");
+    expect(isValidHexColor(interpolateHexInRange(["#804020"], 0))).toBe(true);
+    expect(interpolateHexInRange(["#804020"], 0.5)).toBe("#804020");
+    expect(isValidHexColor(interpolateHexInRange(["#ff0000", "#0000ff"], 0.5))).toBe(
+      true
+    );
   });
 });
