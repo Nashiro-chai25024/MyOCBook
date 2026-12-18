@@ -2,7 +2,12 @@
  * dictionaries.ts の内蔵辞書データ整合性チェック。
  */
 import { describe, expect, it } from "vitest";
-import { DICTIONARY_CONFIG, type CategoryKey } from "@/data/dictionaries";
+import {
+  DICTIONARY_CONFIG,
+  findNearestColorInfoByHex,
+  getColorFamilyByHex,
+  type CategoryKey,
+} from "@/data/dictionaries";
 import { isValidHexColor } from "@/lib/storage";
 
 describe("DICTIONARY_CONFIG", () => {
@@ -57,5 +62,24 @@ describe("DICTIONARY_CONFIG", () => {
         }
       }
     }
+  });
+
+  it("getColorFamilyByHex が主要な色を正しい系統へ分類する", () => {
+    expect(getColorFamilyByHex("#c9171e")).toBe("赤");
+    expect(getColorFamilyByHex("#1e50a2")).toBe("青");
+    expect(getColorFamilyByHex("#2e8b57")).toBe("緑");
+    expect(getColorFamilyByHex("#7058a3")).toBe("紫");
+    expect(getColorFamilyByHex("#f5f5f5")).toBe("白・灰・黒");
+  });
+
+  it("findNearestColorInfoByHex が完全一致および近似色名を返す", () => {
+    expect(findNearestColorInfoByHex("#b7282e")).toEqual({
+      name: "茜色（あかねいろ）",
+      isExact: true,
+    });
+    const nearest = findNearestColorInfoByHex("#7ec8e3");
+    expect(nearest).not.toBeNull();
+    expect(nearest?.isExact).toBe(false);
+    expect(nearest?.name.length).toBeGreaterThan(0);
   });
 });

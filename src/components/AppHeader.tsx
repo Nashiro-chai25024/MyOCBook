@@ -63,12 +63,12 @@ export default function AppHeader({
   return (
     <>
       <header className="sticky top-0 z-30 border-b border-border-subtle bg-surface/95 backdrop-blur-sm">
-        <div className="mx-auto flex max-w-4xl items-center justify-between gap-3 px-4 py-3.5 sm:px-6">
-          <div className="flex items-center gap-3">
+        <div className="mx-auto flex max-w-4xl items-center justify-between gap-2 px-3 py-3 sm:gap-3 sm:px-6 sm:py-3.5">
+          <div className="flex shrink-0 items-center gap-2 sm:gap-3">
             <Link
               href="/"
               onClick={(e) => handleGuardedNavigate(e, "/")}
-              className="text-lg font-bold tracking-tight text-foreground transition hover:opacity-75"
+              className="shrink-0 whitespace-nowrap text-base font-bold tracking-tight text-foreground transition hover:opacity-75 sm:text-lg"
             >
               MyOCBook
             </Link>
@@ -76,7 +76,7 @@ export default function AppHeader({
               <Link
                 href={backHref}
                 onClick={(e) => handleGuardedNavigate(e, backHref)}
-                className="inline-flex items-center gap-1.5 rounded-lg border border-border-subtle px-2.5 py-1 text-xs text-foreground-muted transition hover:bg-surface-muted hover:text-foreground"
+                className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-lg border border-border-subtle px-2 py-1 text-xs text-foreground-muted transition hover:bg-surface-muted hover:text-foreground sm:gap-1.5 sm:px-2.5"
               >
                 {isHomeBack && (
                   <svg
@@ -87,7 +87,7 @@ export default function AppHeader({
                     strokeWidth={2}
                     strokeLinecap="round"
                     strokeLinejoin="round"
-                    className="h-3.5 w-3.5"
+                    className="h-3.5 w-3.5 shrink-0"
                     aria-hidden="true"
                   >
                     <path d="M3 10.5 12 3l9 7.5" />
@@ -99,15 +99,15 @@ export default function AppHeader({
             )}
           </div>
 
-          <div className="flex items-center gap-3">
-            <h1 className="text-sm font-semibold text-foreground sm:text-base">
+          <div className="flex min-w-0 items-center gap-2 sm:gap-3">
+            <h1 className="truncate whitespace-nowrap text-xs font-semibold text-foreground sm:text-base">
               {title}
             </h1>
             <button
               type="button"
               onClick={() => setMenuOpen(true)}
               aria-label="メニューを開く"
-              className="rounded-lg border border-border-subtle p-1.5 text-foreground transition hover:bg-surface-muted"
+              className="shrink-0 rounded-lg border border-border-subtle p-1.5 text-foreground transition hover:bg-surface-muted"
             >
               <svg
                 xmlns="http://www.w3.org/2000/svg"

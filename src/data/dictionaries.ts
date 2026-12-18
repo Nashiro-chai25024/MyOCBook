@@ -57,6 +57,66 @@ export function isCategoryKey(value: string): value is CategoryKey {
   );
 }
 
+export const COLOR_FAMILY_FILTERS = [
+  "赤",
+  "黄・橙",
+  "緑",
+  "青",
+  "紫",
+  "茶",
+  "白・灰・黒",
+] as const;
+
+/**
+ * 16進カラーコード（#RRGGBB）を RGB（0〜255）へ分解します。
+ */
+function parseHexRgb(hex: string): [number, number, number] | null {
+  const m = hex.trim().match(/^#([0-9a-fA-F]{6})$/);
+  if (!m) return null;
+  const n = parseInt(m[1], 16);
+  return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+}
+
+/**
+ * カラーコード（#RRGGBB）が属する色系統（赤・黄・橙・緑・青・紫・茶・白・灰・黒）を返します。
+ */
+export function getColorFamilyByHex(hex: string): string {
+  const rgb = parseHexRgb(hex);
+  if (!rgb) return "白・灰・黒";
+  const r = rgb[0] / 255;
+  const g = rgb[1] / 255;
+  const b = rgb[2] / 255;
+  const max = Math.max(r, g, b);
+  const min = Math.min(r, g, b);
+  const d = max - min;
+  const l = (max + min) / 2;
+  const s = d === 0 ? 0 : d / (1 - Math.abs(2 * l - 1));
+
+  if (s < 0.12 || l >= 0.92 || l <= 0.08) {
+    return "白・灰・黒";
+  }
+
+  let h = 0;
+  if (d !== 0) {
+    if (max === r) h = ((g - b) / d) % 6;
+    else if (max === g) h = (b - r) / d + 2;
+    else h = (r - g) / d + 4;
+    h *= 60;
+    if (h < 0) h += 360;
+  }
+
+  if (h >= 340 || h < 18) {
+    return l < 0.35 && s < 0.65 ? "茶" : "赤";
+  }
+  if (h < 45) {
+    return l < 0.48 && s < 0.72 ? "茶" : "黄・橙";
+  }
+  if (h < 70) return "黄・橙";
+  if (h < 165) return "緑";
+  if (h < 255) return "青";
+  return "紫";
+}
+
 /**
  * カラーコード（#RRGGBB）に一致する色辞書の名前を返します（大文字・小文字は区別しません）。
  */
@@ -67,4 +127,33 @@ export function findColorNameByHex(hex: string): string | null {
     (row) => row.colorHex?.toLowerCase() === normalized
   );
   return matched ? matched.col1 : null;
+}
+
+/**
+ * カラーコード（#RRGGBB）に一致、または最も近い色辞書の名前を返します。
+ */
+export function findNearestColorInfoByHex(
+  hex: string
+): { name: string; isExact: boolean } | null {
+  const exact = findColorNameByHex(hex);
+  if (exact) return { name: exact, isExact: true };
+  const target = parseHexRgb(hex);
+  if (!target) return null;
+
+  let bestName: string | null = null;
+  let bestDist = Infinity;
+  for (const row of DICTIONARY_CONFIG.color.rows) {
+    if (!row.colorHex) continue;
+    const rgb = parseHexRgb(row.colorHex);
+    if (!rgb) continue;
+    const dist =
+      (target[0] - rgb[0]) ** 2 +
+      (target[1] - rgb[1]) ** 2 +
+      (target[2] - rgb[2]) ** 2;
+    if (dist < bestDist) {
+      bestDist = dist;
+      bestName = row.col1;
+    }
+  }
+  return bestName ? { name: bestName, isExact: false } : null;
 }
